@@ -3,6 +3,7 @@ import '../models/tense.dart';
 import '../models/verb.dart';
 import '../models/direction.dart';
 import '../data/demo_verbs.dart';
+final List<Verb> allVerbs = demoVerbs;
 
 class AppState extends ChangeNotifier {
   // Ajustes
@@ -64,4 +65,19 @@ class AppState extends ChangeNotifier {
       ..sort((a, b) => a.infinitive.compareTo(b.infinitive));
     return list;
   }
+  // Siempre debe haber al menos 1 tiempo activo
+  void ensureSomeTense() {
+    if (selectedTenses.isEmpty) {
+      selectedTenses.add(Tense.presente);
+    }
+  }
+
+// Botón “Restablecer tiempos” -> elegimos un set seguro
+  void resetTensesToDefault() {
+    selectedTenses
+      ..clear()
+      ..addAll({ Tense.presente });
+    notifyListeners();
+  }
+
 }

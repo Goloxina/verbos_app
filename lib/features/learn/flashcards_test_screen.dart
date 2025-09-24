@@ -1,177 +1,260 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../core/state/app_state.dart';
-import '../../core/models/direction.dart';
-import '../../core/models/verb.dart';
-import '../../core/utils/chunks.dart';
-import '../../core/data/demo_verbs.dart';
-import '../../core/widgets/option_card.dart';
 
-class FlashcardsTestScreen extends StatefulWidget {
-  final int groupIndex; // 0,1,2…
-  const FlashcardsTestScreen({super.key, this.groupIndex = 0});
+import '../../core/models/verb.dart';
+import '../../core/state/app_state.dart';
+import '../../core/services/cards_service.dart';
+import '../../core/constants/durations.dart';
+import '../../core/constants/paddings.dart';
+import '../../core/models/direction.dart';
+
+enum OptionState { neutral, correct, wrong }
+
+class LearnCardsTestScreen extends StatefulWidget {
+  final int groupIndex;
+  final bool irregularOnly;
+  final Direction direction;
+
+  const LearnCardsTestScreen({
+    super.key,
+    this.groupIndex = 0,
+    this.irregularOnly = false,
+    this.direction = Direction.esToEn,
+  });
 
   @override
-  State<FlashcardsTestScreen> createState() => _FlashcardsTestScreenState();
+  State<LearnCardsTestScreen> createState() => _LearnCardsTestScreenState();
 }
 
-class _FlashcardsTestScreenState extends State<FlashcardsTestScreen> {
-  final rnd = Random();
-  late List<Verb> pack;     // 15 del grupo
-  late List<int> order;     // orden aleatorio
-  int i = 0;                // índice dentro del pack
-  final Set<int> wrong = {}; // índices fallados (sobre order)
-  bool answered = false;
-  int? selected;            // opción elegida 0..5
-  int correctIdx = 0;       // posición correcta 0..5
-  static const optionCount = 6;
-  late List<String> _currentOptions;
+class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
+  final CardsService service = const CardsService();
+  late List<Verb> _packItems;   // verbos del bloque
+  late List<int> _order;        // orden aleatorio de índices
+  int _i = 0;                   // índice actual dentro del orden
+  final Set<int> _wrong = {};   // índices fallados (sobre _order)
+
+  bool _answered = false;
+  int? _selected;
+  int _correctIdx = 0;
+
+  List<String> _options = const [];
 
   @override
   void initState() {
     super.initState();
     final app = context.read<AppState>();
-    final pool = app.filteredVerbs();
-    final groups = chunkVerbs(pool, size: 15);
-    final gi = widget.groupIndex.clamp(0, (groups.isEmpty ? 1 : groups.length) - 1);
-    pack = groups.isEmpty ? pool.take(15).toList() : groups[gi];
-    order = List.generate(pack.length, (k) => k)..shuffle(rnd);
+
+    var pool = app
+        .filteredVerbs()
+        .where((v) => !widget.irregularOnly || v.irregular)
+        .toList();
+
+    final pack = service.buildPack(pool: pool, groupIndex: widget.groupIndex, size: 15);
+    _packItems = pack.items;
+
+    _order = List.generate(_packItems.length, (k) => k)..shuffle();
     _prepareQuestion();
   }
 
   void _prepareQuestion() {
-    answered = false;
-    selected = null;
+    _answered = false;
+    _selected = null;
 
-    final app = context.read<AppState>();
-    final v = pack[order[i]];
-    // Dirección afecta cuál es "la respuesta"
-    final correct = app.studyDirection == Direction.esToEn
-        ? (enTranslations[v.infinitive] ?? v.infinitive)
-        : v.infinitive;
-
-    final universe = app.studyDirection == Direction.esToEn
-        ? enTranslations.values.toList()
-        : pack.map((e) => e.infinitive).toList();
-
-    final opts = <String>{correct};
-    int guard = 0;
-    while (opts.length < optionCount && guard++ < 500) {
-      final any = universe[rnd.nextInt(universe.length)];
-      opts.add(any);
-    }
-
-    final list = opts.toList()..shuffle(rnd);
-    correctIdx = list.indexOf(correct);
-    _currentOptions = list;
+    final verb = _packItems[_order[_i]];
+    final res = service.buildOptions(
+      verb: verb,
+      direction: widget.direction,
+      optionCount: 6,
+    );
+    _options = res.options;
+    _correctIdx = res.correctIndex;
     setState(() {});
   }
 
+  String _prompt(Verb v) => switch (widget.direction) {
+    Direction.esToEn => v.infinitive,
+    Direction.enToEs => v.translation ?? v.infinitive,
+  };
+
+
   void _choose(int idx) {
-    if (answered) return;
+    if (_answered) return;
     setState(() {
-      answered = true;
-      selected = idx;
-      if (idx != correctIdx) wrong.add(order[i]);
+      _answered = true;
+      _selected = idx;
+      if (idx != _correctIdx) _wrong.add(_order[_i]);
+    });
+
+    Future.delayed(kAnimMed, () {
+      if (!mounted) return;
+      if (_i < _order.length - 1) {
+        setState(() {
+          _i++;
+          _prepareQuestion();
+        });
+      } else {
+        _endDialog();
+      }
     });
   }
 
-  void _endDialog() async {
+  Future<void> _endDialog() async {
     final choice = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Tanda terminada'),
         content: Text(
-          wrong.isEmpty
-              ? '¡Perfecto! ¿Qué quieres hacer?'
-              : 'Tienes ${wrong.length} fallos.\n¿Repetir sólo fallados, todo el bloque o salir?',
+          _wrong.isEmpty
+              ? '¡Perfecto! ¿Qué quieres hacer ahora?'
+              : 'Has fallado ${_wrong.length}. ¿Qué quieres hacer ahora?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, 'exit'), child: const Text('Salir')),
-          if (wrong.isNotEmpty)
+          if (_wrong.isNotEmpty)
             TextButton(onPressed: () => Navigator.pop(c, 'wrong'), child: const Text('Sólo fallados')),
-          TextButton(onPressed: () => Navigator.pop(c, 'all'), child: const Text('Todo')),
+          TextButton(onPressed: () => Navigator.pop(c, 'repeat'), child: const Text('Repetir')),
         ],
       ),
     );
 
-    if (!mounted) return;
-    if (choice == 'exit' || choice == null) {
+    if (!mounted || choice == null || choice == 'exit') {
       Navigator.pop(context);
       return;
     }
 
     setState(() {
-      if (choice == 'wrong' && wrong.isNotEmpty) {
-        final newPack = wrong.map((idx) => pack[idx]).toList();
-        pack = newPack;
+      if (choice == 'wrong') {
+        if (_wrong.isEmpty) {
+          Navigator.pop(context);
+          return;
+        }
+        final newPack = _wrong.map((idx) => _packItems[idx]).toList();
+        _packItems = newPack;
       }
-      wrong.clear();
-      order = List.generate(pack.length, (k) => k)..shuffle(rnd);
-      i = 0;
+      _wrong.clear();
+      _order = List.generate(_packItems.length, (k) => k)..shuffle();
+      _i = 0;
       _prepareQuestion();
     });
   }
 
-  void _next() {
-    if (i < order.length - 1) {
-      setState(() {
-        i++;
-        _prepareQuestion();
-      });
-      return;
-    }
-    _endDialog();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final v = pack[order[i]];
-    final head = app.studyDirection == Direction.esToEn
-        ? 'Verbo ${i + 1}/${order.length}:  ${v.infinitive}'
-        : 'Traducción ${i + 1}/${order.length}:  ${(enTranslations[v.infinitive] ?? v.infinitive)}';
+    final v = _packItems[_order[_i]];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aprender (tarjetas)')),
+      appBar: AppBar(
+        title: const Text('Aprender (tarjetas)'),
+        actions: [
+          PopupMenuButton<Direction>(
+            icon: const Icon(Icons.language),
+            initialValue: widget.direction,
+            onSelected: (d) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LearnCardsTestScreen(
+                    groupIndex: widget.groupIndex,
+                    irregularOnly: widget.irregularOnly,
+                    direction: d,
+                  ),
+                ),
+              );
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: Direction.esToEn, child: Text('Español → Inglés')),
+              PopupMenuItem(value: Direction.enToEs, child: Text('Inglés → Español')),
+            ],
+          ),
+        ],
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: kPadScreen,
         child: Column(
           children: [
-            Text(head, style: Theme.of(context).textTheme.titleLarge),
+            Text('Verbo ${_i + 1}/${_order.length}:  ${_prompt(v)}',
+                style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             Expanded(
               child: GridView.builder(
-                itemCount: _currentOptions.length,
+                itemCount: _options.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.4,
                 ),
-                itemBuilder: (context, idx) => OptionCard(
-                  text: _currentOptions[idx],
-                  state: answered
-                      ? (idx == correctIdx
-                          ? OptionState.correct
-                          : (selected == idx ? OptionState.wrong : OptionState.neutral))
+                itemBuilder: (context, idx) => _OptionCard(
+                  text: _options[idx],
+                  state: _answered
+                      ? (idx == _correctIdx
+                      ? OptionState.correct
+                      : (_selected == idx ? OptionState.wrong : OptionState.neutral))
                       : OptionState.neutral,
                   onTap: () => _choose(idx),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: answered ? _next : null,
-                    child: Text(i < order.length - 1 ? 'Siguiente' : 'Terminar'),
-                  ),
-                ),
-              ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionCard extends StatelessWidget {
+  final String text;
+  final OptionState state;
+  final VoidCallback onTap;
+  const _OptionCard({required this.text, required this.state, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg;
+    Widget? overlay;
+    switch (state) {
+      case OptionState.correct:
+        bg = Colors.green.withValues(alpha: 0.25);
+        overlay = const Icon(Icons.check_circle, size: 36, color: Colors.green);
+        break;
+      case OptionState.wrong:
+        bg = Colors.red.withValues(alpha: 0.25);
+        overlay = const Icon(Icons.close, size: 36, color: Colors.red);
+        break;
+      case OptionState.neutral:
+        bg = Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.25);
+        overlay = null;
+    }
+    return AnimatedContainer(
+      duration: kAnimFast,
+      curve: kAnimCurve,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(kRadiusL),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(kRadiusL),
+        onTap: onTap,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Padding(
+              padding: kPadCell,
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
+            if (overlay != null)
+              AnimatedOpacity(
+                duration: kAnimFast,
+                opacity: 1,
+                child: overlay,
+              ),
           ],
         ),
       ),
