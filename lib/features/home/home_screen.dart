@@ -4,6 +4,8 @@ import '../../core/state/app_state.dart';
 import '../../core/models/direction.dart';
 import '../learn/learn_screen.dart';
 import '../practice/practice_screen.dart';
+import '../settings/settings_screen.dart';
+
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -26,6 +28,16 @@ class HomeScreen extends StatelessWidget {
               app.studyDirection == Direction.esToEn ? Direction.enToEs : Direction.esToEn,
             ),
             icon: const Icon(Icons.sync_alt),
+          ),
+          IconButton(
+            tooltip: 'Configuración',
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
           ),
         ],
       ),

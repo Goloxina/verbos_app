@@ -3,6 +3,19 @@ import '../models/tense.dart';
 import '../models/verb.dart';
 import '../models/direction.dart';
 import '../data/demo_verbs.dart';
+import 'package:flutter/material.dart';
+
+enum AppTheme { neutral, mint, berry, sun, ocean }
+
+const Map<AppTheme, int> kThemeSeeds = {
+  AppTheme.neutral: 0xFF7A6F63,
+  AppTheme.mint:    0xFF2E7D32,
+  AppTheme.berry:   0xFF8E24AA,
+  AppTheme.sun:     0xFFF9A825,
+  AppTheme.ocean:   0xFF0288D1,
+};
+
+
 final List<Verb> allVerbs = demoVerbs;
 
 class AppState extends ChangeNotifier {
@@ -70,6 +83,20 @@ class AppState extends ChangeNotifier {
     if (selectedTenses.isEmpty) {
       selectedTenses.add(Tense.presente);
     }
+  }
+
+  // ======= TEMA / CONFIGURACIÓN =======
+  AppTheme appTheme = AppTheme.neutral;  // paleta
+  ThemeMode themeMode = ThemeMode.system; // claro/oscuro automático por sistema
+
+  void setAppTheme(AppTheme t) {
+    appTheme = t;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode m) {
+    themeMode = m;
+    notifyListeners();
   }
 
 // Botón “Restablecer tiempos” -> elegimos un set seguro

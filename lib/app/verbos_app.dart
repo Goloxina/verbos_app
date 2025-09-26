@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../features/home/home_screen.dart';
+import '../core/state/app_state.dart';
 import 'theme.dart';
 
 class VerbosApp extends StatelessWidget {
@@ -8,11 +10,20 @@ class VerbosApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Verbos ES',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(), // 👈 tema centralizado
-      home: const HomeScreen(),
+    return Consumer<AppState>(
+      builder: (_, app, __) {
+        final light = AppThemes.light(app.appTheme);
+        final dark  = AppThemes.dark(app.appTheme);
+
+        return MaterialApp(
+          title: 'Verbos ES',
+          debugShowCheckedModeBanner: false,
+          theme: light,
+          darkTheme: dark,
+          themeMode: app.themeMode, // system / light / dark
+          home: const HomeScreen(),
+        );
+      },
     );
   }
 }

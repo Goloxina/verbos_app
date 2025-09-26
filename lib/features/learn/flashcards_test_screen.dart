@@ -1,12 +1,13 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models/verb.dart';
 import '../../core/state/app_state.dart';
-import '../../core/services/cards_service.dart';
+import '../../core/models/direction.dart';
 import '../../core/constants/durations.dart';
 import '../../core/constants/paddings.dart';
-import '../../core/models/direction.dart';
+import '../../core/constants/multi_answers.dart';
 
 enum OptionState { neutral, correct, wrong }
 
@@ -27,17 +28,20 @@ class LearnCardsTestScreen extends StatefulWidget {
 }
 
 class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
-  final CardsService service = const CardsService();
-  late List<Verb> _packItems;   // verbos del bloque
-  late List<int> _order;        // orden aleatorio de índices
-  int _i = 0;                   // índice actual dentro del orden
-  final Set<int> _wrong = {};   // índices fallados (sobre _order)
+  final rnd = Random();
+
+  late List<Verb> _packItems;           // verbos del bloque (15)
+  late List<int> _order;                // orden aleatorio
+  int _i = 0;                           // índice dentro del orden
+  final Set<int> _wrong = {};           // índices fallados (sobre _order)
 
   bool _answered = false;
   int? _selected;
-  int _correctIdx = 0;
+  static const int _optionCount = 6;
 
+  // Para corrección multi-respuesta
   List<String> _options = const [];
+  Set<String> _validAnswers = const {};
 
   @override
   void initState() {
@@ -49,11 +53,65 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
         .where((v) => !widget.irregularOnly || v.irregular)
         .toList();
 
-    final pack = service.buildPack(pool: pool, groupIndex: widget.groupIndex, size: 15);
-    _packItems = pack.items;
+    // fallback por si la lista es muy corta
+    if (pool.isEmpty) pool = app.filteredVerbs();
 
-    _order = List.generate(_packItems.length, (k) => k)..shuffle();
+    // agrupamos en tandas de 15 por índice
+    pool.sort((a, b) => a.infinitive.compareTo(b.infinitive));
+    final start = (widget.groupIndex * 15).clamp(0, pool.length);
+    final end = (start + 15).clamp(0, pool.length);
+    _packItems = pool.sublist(start, end == start ? pool.length : end);
+    if (_packItems.length > 15) {
+      _packItems = _packItems.take(15).toList();
+    }
+
+    _order = List.generate(_packItems.length, (k) => k)..shuffle(rnd);
     _prepareQuestion();
+  }
+
+  /// Conjunto de respuestas válidas según la dirección y el verbo actual.
+  /// - esToEn: prompt español → opciones inglesas (translation + equivalencias)
+  /// - enToEs: prompt inglés → opciones españolas (infinitive + equivalencias)
+  Set<String> _validFor(Verb v) {
+    if (widget.direction.isEnToEs) {
+      // Prompt EN → opciones ES
+      final base = <String>{v.infinitive};
+      // Multi-respuestas mapeadas por clave inglesa:
+      final key = (v.translation ?? '').trim().toLowerCase();
+      final extra = key.isEmpty ? const <String>[] : (kMultiEnToEs[key] ?? const <String>[]);
+      return {
+        ...base.map((e) => e.trim()),
+        ...extra.map((e) => e.trim()),
+      }..removeWhere((e) => e.isEmpty);
+    } else {
+      // Prompt ES → opciones EN
+      final principal = (v.translation ?? '').trim();
+      final base = <String>{ if (principal.isNotEmpty) principal };
+      final key = v.infinitive.trim().toLowerCase();
+      final extra = kMultiEsToEn[key] ?? const <String>[];
+      return {
+        ...base.map((e) => e.trim()),
+        ...extra.map((e) => e.trim()),
+      }..removeWhere((e) => e.isEmpty);
+    }
+  }
+
+  /// Banco de respuestas para distractores acorde a la dirección
+  List<String> _answersPool(List<Verb> all) {
+    if (widget.direction.isEnToEs) {
+      // opciones españolas
+      return all.map((v) => v.infinitive).toSet().toList();
+    } else {
+      // opciones inglesas
+      final base = <String>{
+        ...all.map((v) => (v.translation ?? '').trim()).where((e) => e.isNotEmpty),
+      };
+      // también añade las equivalencias multi para enriquecer el pool
+      for (final vals in kMultiEsToEn.values) {
+        base.addAll(vals.map((e) => e.trim()));
+      }
+      return base.toList();
+    }
   }
 
   void _prepareQuestion() {
@@ -61,28 +119,48 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
     _selected = null;
 
     final verb = _packItems[_order[_i]];
-    final res = service.buildOptions(
-      verb: verb,
-      direction: widget.direction,
-      optionCount: 6,
-    );
-    _options = res.options;
-    _correctIdx = res.correctIndex;
+    _validAnswers = _validFor(verb);
+
+    // Construir opciones: incluye TODAS las válidas, y rellena con distractores
+    final opts = <String>{..._validAnswers};
+    final pool = _answersPool(_packItems);
+
+    int guard = 0;
+    while (opts.length < _optionCount && pool.isNotEmpty && guard++ < 800) {
+      final any = pool[rnd.nextInt(pool.length)];
+      if (!_validAnswers.contains(any)) opts.add(any);
+    }
+
+    // Si aún falta (dataset demo muy pequeño), rellena con lo que haya
+    while (opts.length < _optionCount) {
+      opts.add('—');
+    }
+
+    _options = opts.toList()..shuffle(rnd);
     setState(() {});
   }
 
-  String _prompt(Verb v) => switch (widget.direction) {
-    Direction.esToEn => v.infinitive,
-    Direction.enToEs => v.translation ?? v.infinitive,
-  };
-
+  String _prompt(Verb v) {
+    switch (widget.direction) {
+      case Direction.esToEn:
+        return v.infinitive;
+      case Direction.enToEs:
+        return (v.translation ?? v.infinitive);
+      default:
+      // si más adelante añadimos esToDef / defToEs
+        return v.infinitive;
+    }
+  }
 
   void _choose(int idx) {
     if (_answered) return;
+    final choice = _options[idx];
+    final isCorrect = _validAnswers.contains(choice);
+
     setState(() {
       _answered = true;
       _selected = idx;
-      if (idx != _correctIdx) _wrong.add(_order[_i]);
+      if (!isCorrect) _wrong.add(_order[_i]);
     });
 
     Future.delayed(kAnimMed, () {
@@ -109,7 +187,7 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
               : 'Has fallado ${_wrong.length}. ¿Qué quieres hacer ahora?',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, 'exit'), child: const Text('Salir')),
+          TextButton(onPressed: () => Navigator.pop(c, 'exit'),   child: const Text('Salir')),
           if (_wrong.isNotEmpty)
             TextButton(onPressed: () => Navigator.pop(c, 'wrong'), child: const Text('Sólo fallados')),
           TextButton(onPressed: () => Navigator.pop(c, 'repeat'), child: const Text('Repetir')),
@@ -132,7 +210,7 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
         _packItems = newPack;
       }
       _wrong.clear();
-      _order = List.generate(_packItems.length, (k) => k)..shuffle();
+      _order = List.generate(_packItems.length, (k) => k)..shuffle(rnd);
       _i = 0;
       _prepareQuestion();
     });
@@ -141,7 +219,6 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
   @override
   Widget build(BuildContext context) {
     final v = _packItems[_order[_i]];
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Aprender (tarjetas)'),
@@ -184,15 +261,19 @@ class _LearnCardsTestScreenState extends State<LearnCardsTestScreen> {
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.4,
                 ),
-                itemBuilder: (context, idx) => _OptionCard(
-                  text: _options[idx],
-                  state: _answered
-                      ? (idx == _correctIdx
+                itemBuilder: (context, idx) {
+                  final txt = _options[idx];
+                  final state = !_answered
+                      ? OptionState.neutral
+                      : (_validAnswers.contains(txt)
                       ? OptionState.correct
-                      : (_selected == idx ? OptionState.wrong : OptionState.neutral))
-                      : OptionState.neutral,
-                  onTap: () => _choose(idx),
-                ),
+                      : (_selected == idx ? OptionState.wrong : OptionState.neutral));
+                  return _OptionCard(
+                    text: txt,
+                    state: state,
+                    onTap: () => _choose(idx),
+                  );
+                },
               ),
             ),
           ],
@@ -222,10 +303,7 @@ class _OptionCard extends StatelessWidget {
         overlay = const Icon(Icons.close, size: 36, color: Colors.red);
         break;
       case OptionState.neutral:
-        bg = Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.25);
+        bg = Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25);
         overlay = null;
     }
     return AnimatedContainer(

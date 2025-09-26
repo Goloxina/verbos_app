@@ -40,9 +40,11 @@ class CardsService {
     final rng = _rng();
 
     String toAnswer(Verb v) => switch (direction) {
-      Direction.esToEn => v.translation ?? v.infinitive,
-      Direction.enToEs => v.infinitive,
+      Direction.esToEn  => v.translation ?? v.infinitive,
+      Direction.enToEs  => v.infinitive,
+      _ => v.infinitive, // cubre esToDef, defToEs, etc. por ahora
     };
+
 
     final correct = toAnswer(verb);
     final opts = <String>{correct};
