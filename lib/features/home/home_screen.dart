@@ -5,6 +5,7 @@ import '../../core/models/direction.dart';
 import '../learn/learn_screen.dart';
 import '../practice/practice_screen.dart';
 import '../settings/settings_screen.dart';
+import '../courses/course_list_screen.dart';
 
 
 class HomeScreen extends StatelessWidget {
@@ -47,26 +48,36 @@ class HomeScreen extends StatelessWidget {
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
         children: [
+          // --- MÓDULO 1: Cursos ---
           _HomeCard(
-            title: 'Aprender nuevos verbos',
-            subtitle: 'Añade a tu lista y estudia',
-            icon: Icons.menu_book,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LearnScreen())),
+            title: 'Cursos',
+            subtitle: 'Lecciones con gramática y ejercicios',
+            icon: Icons.school,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CourseListScreen()),
+            ),
+            accentColor: Colors.blue,
           ),
+          // --- MÓDULO 2: Vocabulario (próximamente) ---
           _HomeCard(
-            title: 'Practicar conocidos',
-            subtitle: 'Sólo tus verbos marcados',
-            icon: Icons.fitness_center,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PracticeScreen(onlyKnown: true))),
+            title: 'Vocabulario',
+            subtitle: 'Próximamente — entrenamiento tipo Duolingo',
+            icon: Icons.language,
+            onTap: null,
+            accentColor: Colors.orange,
+            disabled: true,
           ),
+          // --- MÓDULO 3: Verbos ---
           _HomeCard(
-            title: 'Sólo irregulares',
-            subtitle: 'Actívalo con la varita de arriba',
-            icon: Icons.auto_fix_high,
-            onTap: () {
-              context.read<AppState>().setIrregularOnly(true);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const PracticeScreen(onlyKnown: false)));
-            },
+            title: 'Verbos',
+            subtitle: 'Conjugación, practicar y aprender',
+            icon: Icons.auto_awesome,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LearnScreen()),
+            ),
+            accentColor: Colors.green,
           ),
         ],
       ),
@@ -78,33 +89,89 @@ class _HomeCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  final VoidCallback onTap;
-  const _HomeCard({required this.title, required this.subtitle, required this.icon, required this.onTap});
+  final VoidCallback? onTap;
+  final Color? accentColor;
+  final bool disabled;
+
+  const _HomeCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    this.onTap,
+    this.accentColor,
+    this.disabled = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = accentColor ?? theme.colorScheme.primary;
+
     return Card(
-      elevation: 1,
+      elevation: disabled ? 0 : 1,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: disabled ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
-              Icon(icon, size: 42),
+              // Indicador lateral de color
+              Container(
+                width: 4,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: disabled ? theme.colorScheme.outlineVariant : color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Icon(
+                icon,
+                size: 42,
+                color: disabled ? theme.colorScheme.onSurfaceVariant : color,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: disabled ? theme.colorScheme.onSurfaceVariant : null,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: disabled ? theme.colorScheme.onSurfaceVariant : null,
+                      ),
+                    ),
                   ],
                 ),
               ),
+              if (!disabled)
+                Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              if (disabled)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    'Próximamente',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

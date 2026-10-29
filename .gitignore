@@ -47,3 +47,5 @@ app.*.map.json
 otros
 /LEEME
 
+# Widget Preview related
+.widget_preview/
