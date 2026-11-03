@@ -1,5 +1,4 @@
 import 'dart:math';
-import '../models/verb.dart';
 import '../models/tense.dart';
 import '../models/question.dart';
 import '../state/app_state.dart';

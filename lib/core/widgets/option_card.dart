@@ -6,7 +6,12 @@ class OptionCard extends StatelessWidget {
   final String text;
   final OptionState state;
   final VoidCallback onTap;
-  const OptionCard({super.key, required this.text, required this.state, required this.onTap});
+  const OptionCard({
+    super.key,
+    required this.text,
+    required this.state,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -14,15 +19,17 @@ class OptionCard extends StatelessWidget {
     Widget? overlay;
     switch (state) {
       case OptionState.correct:
-        bg = Colors.green.withOpacity(0.25);
+        bg = Colors.green.withValues(alpha: 0.25);
         overlay = const Icon(Icons.check_circle, size: 40);
         break;
       case OptionState.wrong:
-        bg = Colors.red.withOpacity(0.25);
+        bg = Colors.red.withValues(alpha: 0.25);
         overlay = const Icon(Icons.close, size: 40);
         break;
       case OptionState.neutral:
-        bg = Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.25);
+        bg = Theme.of(
+          context,
+        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25);
         overlay = null;
     }
     return AnimatedContainer(
@@ -32,7 +39,9 @@ class OptionCard extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: state == OptionState.neutral ? Colors.black12 : Colors.transparent,
+          color: state == OptionState.neutral
+              ? Colors.black12
+              : Colors.transparent,
         ),
       ),
       child: InkWell(

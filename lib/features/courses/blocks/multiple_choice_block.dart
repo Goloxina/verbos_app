@@ -9,8 +9,14 @@ import '../models/block.dart';
 
 class MultipleChoiceBlockWidget extends StatefulWidget {
   final MultipleChoiceBlock block;
+  /// Callback que se dispara al responder. Recibe true si es correcto.
+  final void Function(bool isCorrect)? onAnswered;
 
-  const MultipleChoiceBlockWidget(this.block, {super.key});
+  const MultipleChoiceBlockWidget({
+    super.key,
+    required this.block,
+    this.onAnswered,
+  });
 
   @override
   State<MultipleChoiceBlockWidget> createState() =>
@@ -19,13 +25,18 @@ class MultipleChoiceBlockWidget extends StatefulWidget {
 
 class _MultipleChoiceBlockWidgetState
     extends State<MultipleChoiceBlockWidget> {
-  int? selectedIndex; // -1 = no respondido, null = esperando respuesta
+  int? selectedIndex;
 
   void _checkAnswer(int index) {
-    if (selectedIndex != null) return; // Ya respondió
+    if (selectedIndex != null) return;
+    final isCorrect = index == widget.block.correctIndex;
     setState(() {
       selectedIndex = index;
     });
+    // Notificar al padre que se respondió (solo si es correcto)
+    if (isCorrect) {
+      widget.onAnswered?.call(true);
+    }
   }
 
   @override
@@ -42,7 +53,6 @@ class _MultipleChoiceBlockWidgetState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icono y título del ejercicio
             Row(
               children: [
                 Icon(
@@ -67,7 +77,6 @@ class _MultipleChoiceBlockWidgetState
             const SizedBox(height: 16),
             Divider(color: theme.colorScheme.outlineVariant),
             const SizedBox(height: 16),
-            // Pregunta
             Text(
               block.question,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -75,7 +84,6 @@ class _MultipleChoiceBlockWidgetState
               ),
             ),
             const SizedBox(height: 16),
-            // Opciones
             ...block.options.asMap().entries.map((entry) {
               final index = entry.key;
               final option = entry.value;
@@ -88,22 +96,18 @@ class _MultipleChoiceBlockWidgetState
 
               if (answered) {
                 if (isCorrectOption) {
-                  // La respuesta correcta siempre se muestra en verde
-                  bgColor = Colors.green.withOpacity(0.15);
+                  bgColor = Colors.green.withValues(alpha: 0.15);
                   borderColor = Colors.green;
                   statusIcon = Icons.check_circle;
                 } else if (isSelected && !isCorrectOption) {
-                  // La opción seleccionada pero incorrecta en rojo
-                  bgColor = Colors.red.withOpacity(0.15);
+                  bgColor = Colors.red.withValues(alpha: 0.15);
                   borderColor = Colors.red;
                   statusIcon = Icons.cancel;
                 } else {
-                  // Las demás opciones atenuadas
-                  bgColor = theme.colorScheme.surfaceContainerHighest.withOpacity(0.3);
+                  bgColor = theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3);
                 }
               } else {
-                // Sin responder: hover effect
-                bgColor = theme.colorScheme.surfaceContainerHighest.withOpacity(0.5);
+                bgColor = theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5);
               }
 
               return Padding(
@@ -123,17 +127,16 @@ class _MultipleChoiceBlockWidgetState
                     ),
                     child: Row(
                       children: [
-                        // Letra de la opción (A, B, C, D)
                         Container(
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: borderColor ?? theme.colorScheme.primary.withOpacity(0.1),
+                            color: borderColor ?? theme.colorScheme.primary.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Center(
                             child: Text(
-                              String.fromCharCode(65 + index), // A, B, C, D
+                              String.fromCharCode(65 + index),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: borderColor ?? theme.colorScheme.primary,
@@ -152,7 +155,6 @@ class _MultipleChoiceBlockWidgetState
                             ),
                           ),
                         ),
-                        // Icono de estado
                         if (answered)
                           Icon(
                             statusIcon,
@@ -165,15 +167,14 @@ class _MultipleChoiceBlockWidgetState
                 ),
               );
             }).toList(),
-            // Explicación (si existe y ya respondió)
             if (answered && block.explanation != null) ...[
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: isCorrect
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(

@@ -9,8 +9,13 @@ import '../models/block.dart';
 
 class WriteBlockWidget extends StatefulWidget {
   final WriteBlock block;
+  final void Function(bool isCorrect)? onAnswered;
 
-  const WriteBlockWidget(this.block, {super.key});
+  const WriteBlockWidget({
+    super.key,
+    required this.block,
+    this.onAnswered,
+  });
 
   @override
   State<WriteBlockWidget> createState() => _WriteBlockWidgetState();
@@ -34,6 +39,10 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
       _isCorrect = correct;
       _hasAnswered = true;
     });
+
+    if (correct) {
+      widget.onAnswered?.call(true);
+    }
   }
 
   void _reset() {
@@ -63,7 +72,6 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Título
             Row(
               children: [
                 Icon(
@@ -84,14 +92,12 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
             const SizedBox(height: 16),
             Divider(color: theme.colorScheme.outlineVariant),
             const SizedBox(height: 16),
-            // Pregunta/prompt
             Text(
               block.prompt,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
-            // Pista (si existe)
             if (block.hint != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -103,7 +109,6 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
               ),
             ],
             const SizedBox(height: 16),
-            // Campo de texto
             TextField(
               controller: _controller,
               enabled: !_hasAnswered,
@@ -124,7 +129,7 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
                   ),
                 ),
                 filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 suffixIcon: _hasAnswered
                     ? IconButton(
                         icon: const Icon(Icons.refresh),
@@ -136,21 +141,19 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
               onSubmitted: (_) => _checkAnswer(),
             ),
             const SizedBox(height: 12),
-            // Botón enviar (solo si no ha respondido)
             if (!_hasAnswered)
               FilledButton(
                 onPressed: _controller.text.trim().isNotEmpty ? _checkAnswer : null,
                 child: const Text('Comprobar'),
               ),
-            // Feedback
             if (_feedback != null) ...[
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: _isCorrect
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -171,7 +174,6 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
                   ],
                 ),
               ),
-              // Explicación (si existe)
               if (block.explanation != null) ...[
                 const SizedBox(height: 8),
                 Text(

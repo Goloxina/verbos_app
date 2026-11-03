@@ -4,8 +4,11 @@
 // Cada lección es una tarjeta con título, descripción y número de ejercicios.
 
 import 'package:flutter/material.dart';
-import 'course_player.dart';
+import 'package:provider/provider.dart';
+
+import 'lesson_mode_selector.dart';
 import 'data/lessons_data.dart';
+import 'services/progress_service.dart';
 
 class CourseListScreen extends StatelessWidget {
   const CourseListScreen({super.key});
@@ -67,7 +70,10 @@ class _LessonCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => CoursePlayer(lesson: lesson),
+            builder: (_) => ChangeNotifierProvider.value(
+              value: ProgressService(),
+              child: LessonModeSelector(lesson: lesson),
+            ),
           ),
         );
       },

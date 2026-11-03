@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import '../models/tense.dart';
 import '../models/verb.dart';
 import '../models/direction.dart';
@@ -9,12 +8,11 @@ enum AppTheme { neutral, mint, berry, sun, ocean }
 
 const Map<AppTheme, int> kThemeSeeds = {
   AppTheme.neutral: 0xFF7A6F63,
-  AppTheme.mint:    0xFF2E7D32,
-  AppTheme.berry:   0xFF8E24AA,
-  AppTheme.sun:     0xFFF9A825,
-  AppTheme.ocean:   0xFF0288D1,
+  AppTheme.mint: 0xFF2E7D32,
+  AppTheme.berry: 0xFF8E24AA,
+  AppTheme.sun: 0xFFF9A825,
+  AppTheme.ocean: 0xFF0288D1,
 };
-
 
 final List<Verb> allVerbs = demoVerbs;
 
@@ -74,10 +72,10 @@ class AppState extends ChangeNotifier {
       if (irregularOnly && !v.irregular) return false;
       if (onlyKnown && !knownVerbs.contains(v.infinitive)) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => a.infinitive.compareTo(b.infinitive));
+    }).toList()..sort((a, b) => a.infinitive.compareTo(b.infinitive));
     return list;
   }
+
   // Siempre debe haber al menos 1 tiempo activo
   void ensureSomeTense() {
     if (selectedTenses.isEmpty) {
@@ -86,7 +84,7 @@ class AppState extends ChangeNotifier {
   }
 
   // ======= TEMA / CONFIGURACIÓN =======
-  AppTheme appTheme = AppTheme.neutral;  // paleta
+  AppTheme appTheme = AppTheme.neutral; // paleta
   ThemeMode themeMode = ThemeMode.system; // claro/oscuro automático por sistema
 
   void setAppTheme(AppTheme t) {
@@ -99,12 +97,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-// Botón “Restablecer tiempos” -> elegimos un set seguro
+  // Botón “Restablecer tiempos” -> elegimos un set seguro
   void resetTensesToDefault() {
     selectedTenses
       ..clear()
-      ..addAll({ Tense.presente });
+      ..addAll({Tense.presente});
     notifyListeners();
   }
-
 }

@@ -1,16 +1,19 @@
 // lib/features/courses/blocks/order_block.dart
 //
 // Ejercicio de ordenar palabras para formar una frase correcta.
-// El usuario toca las palabras en el orden correcto.
-// Muestra feedback visual al completar.
 
 import 'package:flutter/material.dart';
 import '../models/block.dart';
 
 class OrderBlockWidget extends StatefulWidget {
   final OrderBlock block;
+  final void Function(bool isCorrect)? onAnswered;
 
-  const OrderBlockWidget(this.block, {super.key});
+  const OrderBlockWidget({
+    super.key,
+    required this.block,
+    this.onAnswered,
+  });
 
   @override
   State<OrderBlockWidget> createState() => _OrderBlockWidgetState();
@@ -21,13 +24,10 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
   bool _hasAnswered = false;
   bool _isCorrect = false;
 
-  // Palabras desordenadas (pool)
   List<String> get _poolWords {
     final correctWords = widget.block.correctOrder.split(' ');
     final shuffled = List<String>.from(correctWords)..shuffle();
-    // Asegurar que no esté en el orden correcto
     if (shuffled.join(' ') == widget.block.correctOrder) {
-      // Intercambiar dos palabras al azar
       final i1 = shuffled.length > 1 ? 0 : 0;
       final i2 = shuffled.length > 1 ? 1 : 0;
       final temp = shuffled[i1];
@@ -43,7 +43,6 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
     if (_hasAnswered) return;
 
     setState(() {
-      // Si ya está seleccionado, quitarlo
       if (_selectedWords.contains(word)) {
         _selectedWords.remove(word);
       } else {
@@ -51,7 +50,6 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
       }
     });
 
-    // Verificar si está completo
     if (_selectedWords.length == widget.block.correctOrder.split(' ').length) {
       _checkAnswer();
     }
@@ -65,6 +63,10 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
       _isCorrect = correct;
       _hasAnswered = true;
     });
+
+    if (correct) {
+      widget.onAnswered?.call(true);
+    }
   }
 
   void _reset() {
@@ -88,7 +90,6 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Título
             Row(
               children: [
                 Icon(
@@ -109,7 +110,6 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
             const SizedBox(height: 16),
             Divider(color: theme.colorScheme.outlineVariant),
             const SizedBox(height: 16),
-            // Pista (traducción)
             Text(
               'Pista: ${block.hint}',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -118,12 +118,11 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
               ),
             ),
             const SizedBox(height: 20),
-            // Área de respuesta (palabras seleccionadas)
             Container(
               width: double.infinity,
               constraints: const BoxConstraints(minHeight: 56),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 border: Border.all(
                   color: _hasAnswered
                       ? (_isCorrect ? Colors.green : Colors.red)
@@ -166,7 +165,7 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withOpacity(0.15),
+                              color: theme.colorScheme.primary.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: theme.colorScheme.primary,
@@ -185,7 +184,6 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
                     ),
             ),
             const SizedBox(height: 20),
-            // Palabras del pool (desordenadas)
             if (!_hasAnswered)
               Wrap(
                 spacing: 8,
@@ -222,15 +220,14 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
                   );
                 }).toList(),
               ),
-            // Feedback
             if (_hasAnswered) ...[
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: _isCorrect
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
