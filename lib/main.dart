@@ -5,16 +5,24 @@ import 'app/verbos_app.dart';
 import 'core/services/storage_service.dart';
 import 'core/state/app_state.dart';
 import 'features/courses/services/progress_service.dart';
+import 'features/admin/state/admin_state.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Inicializar almacenamiento persistente
   await StorageService().init();
   // Cargar progreso guardado
   await ProgressService().loadProgress();
+  // Inicializar admin state
+  final adminState = AdminState();
+  await adminState.initialize();
+
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppState(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppState()),
+        ChangeNotifierProvider.value(value: adminState),
+      ],
       child: const VerbosApp(),
     ),
   );

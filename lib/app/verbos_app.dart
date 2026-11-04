@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/home/home_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/exams/exams_screen.dart';
+import '../features/unlockables/unlockables_screen.dart';
+import '../features/admin/admin_screen.dart';
 import '../core/state/app_state.dart';
 import 'theme.dart';
 
@@ -22,6 +26,12 @@ class VerbosApp extends StatelessWidget {
           darkTheme: dark,
           themeMode: app.themeMode, // system / light / dark
           home: const HomeScreen(),
+          routes: {
+            '/settings': (_) => const SettingsScreen(),
+            '/exams': (_) => const ExamsScreen(),
+            '/unlockables': (_) => const UnlockablesScreen(),
+            '/admin': (_) => const AdminScreen(),
+          },
         );
       },
     );

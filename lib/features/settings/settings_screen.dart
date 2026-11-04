@@ -8,11 +8,13 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Configuración')),
       body: ListView(
         children: [
+          // ===== APARIENCIA =====
           const _SectionTitle('Apariencia'),
           ListTile(
             title: const Text('Modo'),
@@ -26,12 +28,6 @@ class SettingsScreen extends StatelessWidget {
                 DropdownMenuItem(value: ThemeMode.dark,   child: Text('Oscuro')),
               ],
             ),
-          ),
-          const Divider(height: 1),
-
-          ListTile(
-            title: const Text('Paleta de color'),
-            subtitle: const Text('Neutro, azul, verde, rojo'),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -58,7 +54,99 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+
+          const Divider(height: 1),
+
+          // ===== MODO DE APRENDIZAJE =====
+          const _SectionTitle('Modo de aprendizaje'),
+          ListTile(
+            leading: const Icon(Icons.menu_book),
+            title: const Text('Modo de estudio'),
+            subtitle: Text(
+              app.learningMode == LearningMode.guided
+                  ? 'Ruta guiada con progresión gramatical'
+                  : 'Aprende a tu ritmo, sin restricciones',
+            ),
+            trailing: Container(
+              decoration: BoxDecoration(
+                color: app.learningMode == LearningMode.guided
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text(
+                app.learningMode == LearningMode.guided ? 'Guiado' : 'Libre',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: app.learningMode == LearningMode.guided
+                      ? theme.colorScheme.onPrimaryContainer
+                      : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            onTap: () {
+              final newMode = app.learningMode == LearningMode.guided
+                  ? LearningMode.free
+                  : LearningMode.guided;
+              app.setLearningMode(newMode);
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (app.learningMode == LearningMode.guided)
+                  Text(
+                    'El modo guiado te indica qué temas gramaticales y vocabulario aprender en orden progresivo (A1 → C2).',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                else
+                  Text(
+                    'El modo libre te permite aprender cualquier tema sin un orden predefinido.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1),
+
+          // ===== NOMENCLATURA GRAMATICAL =====
+          const _SectionTitle('Nomenclatura gramatical'),
+          ListTile(
+            leading: const Icon(Icons.label_outline),
+            title: const Text('Nombre del tiempo pasado'),
+            subtitle: Text(app.pretName),
+            trailing: Icon(
+              app.pretNaming == PretNaming.perfectoSimple
+                  ? Icons.check_circle
+                  : Icons.circle_outlined,
+              color: app.pretNaming == PretNaming.perfectoSimple
+                  ? theme.colorScheme.primary
+                  : null,
+            ),
+            onTap: () {
+              final newName = app.pretNaming == PretNaming.perfectoSimple
+                  ? PretNaming.indefinido
+                  : PretNaming.perfectoSimple;
+              app.setPretNaming(newName);
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Text(
+              'RAE recomienda "pretérito perfecto simple". Muchos libros de texto usan "pretérito indefinido". Esta opción adapta toda la app al nombre que prefieras.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         ],
       ),
     );

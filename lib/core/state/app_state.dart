@@ -6,6 +6,34 @@ import 'package:flutter/material.dart';
 
 enum AppTheme { neutral, mint, berry, sun, ocean }
 
+enum LearningMode { free, guided }
+
+enum PretNaming { perfectoSimple, indefinido }
+
+enum ExamType { dele, siele }
+
+enum CefrLevel { a1, a2, b1, b2, c1, c2 }
+
+class ExamModel {
+  final String id;
+  final String title;
+  final ExamType examType;
+  final CefrLevel level;
+  final String description;
+  final int unlockCost; // ejercicios completados para desbloquear (0 = ya disponible)
+  bool isUnlocked;
+
+  ExamModel({
+    required this.id,
+    required this.title,
+    required this.examType,
+    required this.level,
+    required this.description,
+    required this.unlockCost,
+    this.isUnlocked = false,
+  });
+}
+
 const Map<AppTheme, int> kThemeSeeds = {
   AppTheme.neutral: 0xFF7A6F63,
   AppTheme.mint: 0xFF2E7D32,
@@ -33,6 +61,168 @@ class AppState extends ChangeNotifier {
 
   // Lista de "conocidos"
   final Set<String> knownVerbs = {};
+
+  // ===== Modos de aprendizaje =====
+  LearningMode learningMode = LearningMode.free; // por defecto: libre
+
+  void setLearningMode(LearningMode mode) {
+    learningMode = mode;
+    notifyListeners();
+  }
+
+  // ===== Nomenclatura de pretérito =====
+  PretNaming pretNaming = PretNaming.perfectoSimple; // por defecto: perfecto simple
+
+  void setPretNaming(PretNaming naming) {
+    pretNaming = naming;
+    notifyListeners();
+  }
+
+  // String legible del nombre del pretérito
+  String get pretName {
+    switch (pretNaming) {
+      case PretNaming.perfectoSimple:
+        return 'pretérito perfecto simple';
+      case PretNaming.indefinido:
+        return 'pretérito indefinido';
+    }
+  }
+
+  // ===== Niveles CEFR desbloqueados =====
+  final Set<CefrLevel> unlockedLevels = {CefrLevel.a1};
+
+  void unlockLevel(CefrLevel level) {
+    if (unlockedLevels.contains(level)) return;
+    unlockedLevels.add(level);
+    notifyListeners();
+  }
+
+  bool isLevelUnlocked(CefrLevel level) => unlockedLevels.contains(level);
+
+  // Obtener siguiente nivel para desbloquear
+  CefrLevel? get nextLevelToUnlock {
+    const all = CefrLevel.values;
+    for (int i = 1; i < all.length; i++) {
+      if (!unlockedLevels.contains(all[i])) return all[i];
+    }
+    return null; // todos desbloqueados
+  }
+
+  // ===== Progreso de exámenes =====
+  final Map<String, int> examScores = {}; // id -> última puntuación
+
+  void setExamScore(String examId, int score) {
+    examScores[examId] = score;
+    notifyListeners();
+  }
+
+  int? getExamScore(String examId) => examScores[examId];
+
+  // ===== Desbloqueables de exámenes =====
+  final List<ExamModel> examModels = [
+    ExamModel(
+      id: 'dele-a1-reading',
+      title: 'DELE A1 — Comprensión lectora',
+      examType: ExamType.dele,
+      level: CefrLevel.a1,
+      description: 'Simulacro de lectura del examen DELE nivel A1.',
+      unlockCost: 0,
+      isUnlocked: true,
+    ),
+    ExamModel(
+      id: 'dele-a1-listening',
+      title: 'DELE A1 — Comprensión auditiva',
+      examType: ExamType.dele,
+      level: CefrLevel.a1,
+      description: 'Simulacro de audio del examen DELE nivel A1.',
+      unlockCost: 0,
+      isUnlocked: true,
+    ),
+    ExamModel(
+      id: 'dele-a2-reading',
+      title: 'DELE A2 — Comprensión lectora',
+      examType: ExamType.dele,
+      level: CefrLevel.a2,
+      description: 'Simulacro de lectura del examen DELE nivel A2.',
+      unlockCost: 10,
+    ),
+    ExamModel(
+      id: 'dele-a2-listening',
+      title: 'DELE A2 — Comprensión auditiva',
+      examType: ExamType.dele,
+      level: CefrLevel.a2,
+      description: 'Simulacro de audio del examen DELE nivel A2.',
+      unlockCost: 15,
+    ),
+    ExamModel(
+      id: 'dele-b1-full',
+      title: 'DELE B1 — Examen completo',
+      examType: ExamType.dele,
+      level: CefrLevel.b1,
+      description: 'Simulacro completo del examen DELE nivel B1.',
+      unlockCost: 30,
+    ),
+    ExamModel(
+      id: 'dele-b2-full',
+      title: 'DELE B2 — Examen completo',
+      examType: ExamType.dele,
+      level: CefrLevel.b2,
+      description: 'Simulacro completo del examen DELE nivel B2.',
+      unlockCost: 50,
+    ),
+    ExamModel(
+      id: 'siele-a1',
+      title: 'SIELE — Módulo A1',
+      examType: ExamType.siele,
+      level: CefrLevel.a1,
+      description: 'Simulacro SIELE nivel A1.',
+      unlockCost: 0,
+      isUnlocked: true,
+    ),
+    ExamModel(
+      id: 'siele-a2',
+      title: 'SIELE — Módulo A2',
+      examType: ExamType.siele,
+      level: CefrLevel.a2,
+      description: 'Simulacro SIELE nivel A2.',
+      unlockCost: 10,
+    ),
+    ExamModel(
+      id: 'siele-b1',
+      title: 'SIELE — Módulo B1',
+      examType: ExamType.siele,
+      level: CefrLevel.b1,
+      description: 'Simulacro SIELE nivel B1.',
+      unlockCost: 30,
+    ),
+    ExamModel(
+      id: 'siele-b2',
+      title: 'SIELE — Módulo B2',
+      examType: ExamType.siele,
+      level: CefrLevel.b2,
+      description: 'Simulacro SIELE nivel B2.',
+      unlockCost: 50,
+    ),
+  ];
+
+  void unlockExamModel(String examId) {
+    final model = examModels.firstWhere(
+      (m) => m.id == examId,
+      orElse: () => throw Exception('Exam model not found: $examId'),
+    );
+    if (!model.isUnlocked && practicedVerbCount >= model.unlockCost) {
+      model.isUnlocked = true;
+      notifyListeners();
+    }
+  }
+
+  bool canUnlockExam(ExamModel model) =>
+      !model.isUnlocked && practicedVerbCount >= model.unlockCost;
+
+  int get unlockCostForNextExam => examModels
+      .where((m) => !m.isUnlocked)
+      .map((m) => m.unlockCost)
+      .fold<int>(999, (min, cost) => cost < min ? cost : min);
 
   // Datos de demo
   final List<Verb> allVerbs = demoVerbs;

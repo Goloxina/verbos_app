@@ -1,9 +1,9 @@
 # APP Aprender español
 ## Plan de desarrollo y checklist maestro
 
-**Versión:** 0.2 — actualizado 29 de octubre 2026  
-**Fecha:** 29 de octubre de 2026  
-**Estado:** módulo de cursos implementado; en desarrollo los otros 2 módulos.
+**Versión:** 0.3 — actualizado 4 de noviembre 2026  
+**Fecha:** 4 de noviembre de 2026  
+**Estado:** módulo de cursos implementado; añadidos exámenes DELE/SIELE, modos de aprendizaje, código de niveles y switch de nomenclatura.
 
 > Este checklist refleja el estado real del proyecto. Las tareas completadas están marcadas con `[x]`. Las pendientes se organizan por fases lógicas.
 
@@ -227,6 +227,118 @@ Estados:
 
 ---
 
+## Fase 8 — Simulación de exámenes DELE/SIELE
+
+**Depende de:** Fase 2 (módulo de Cursos) validada.
+
+- [ ] **DELE-001 — Definir estructura del módulo de exámenes.**
+  - Crear `lib/features/exams/`
+  - Definir modelos para exámenes DELE (A1, A2, B1, B2, C1, C2) y SIELE
+  - **Aceptación:** estructura definida.
+
+- [ ] **DELE-002 — Crear banco de preguntas por nivel.**
+  - Preguntas organizadas por nivel CEFR (A1 → C2)
+  - Tipos: comprensión lectora, comprensión auditiva, expresión escrita, expresión oral
+  - **Aceptación:** banco de preguntas mínimo funcional.
+
+- [ ] **DELE-003 — Implementar simulacro de examen.**
+  - Interfaz que replique la estructura real del examen DELE/SIELE
+  - Temporizador configurable
+  - **Aceptación:** simulacro funcional.
+
+- [ ] **DELE-004 — Sistema de corrección y puntuación.**
+  - Corrección automática según criterios oficiales DELF/DALF y SIELE
+  - Feedback por competencia (lectura, audio, escritura, expresión oral)
+  - **Aceptación:** corrección funcional con feedback.
+
+- [ ] **DELE-005 — Historial de exámenes.**
+  - Registro de intentos previos con puntuaciones
+  - Evolución temporal
+  - **Aceptación:** historial persistente.
+
+---
+
+## Fase 9 — Modos de aprendizaje (libre vs guiado)
+
+**Depende de:** Fase 2 (módulo de Cursos) y Fase 8 validadas.
+
+- [ ] **MODE-001 — Implementar pantalla de configuración de modo.**
+  - Crear `lib/features/settings/` (si no existe)
+  - Switch entre "Modo guiado" y "Modo libre"
+  - **Aceptación:** configuración accesible desde la app.
+
+- [ ] **MODE-002 — Modo guiado: ruta de aprendizaje progresiva.**
+  - El modo guiado muestra una ruta con temas gramaticales y vocabulario ordenados por nivel CEFR
+  - Cada bloque de la ruta indica qué se debe aprender antes de desbloquear el siguiente
+  - **Aceptación:** ruta progresiva funcional.
+
+- [ ] **MODE-003 — Modo libre: acceso sin restricciones.**
+  - El modo libre permite al usuario navegar y aprender cualquier tema sin restricciones de orden
+  - El usuario va por su cuenta y riesgo (sin ruta predefinida)
+  - **Aceptación:** navegación libre funcional.
+
+- [ ] **MODE-004 — Persistencia de modo seleccionado.**
+  - Guardar la preferencia del usuario (shared_preferences o similar)
+  - Recordar modo al reiniciar la app
+  - **Aceptación:** preferencia persistente.
+
+---
+
+## Fase 10 — Código de colores por nivel CEFR
+
+**Depende de:** Fase 2 (módulo de Cursos).
+
+- [ ] **COLOR-001 — Definir paleta de colores por nivel.**
+  - A1 — Verde claro
+  - A2 — Verde
+  - B1 — Amarillo
+  - B2 — Naranja
+  - C1 — Rojo claro
+  - C2 — Rojo
+  - **Aceptación:** paleta definida y consistente.
+
+- [ ] **COLOR-002 — Añadir margen lateral de color en teoría.**
+  - Barra vertical de color en el margen izquierdo de cada bloque de teoría
+  - El color refleja el nivel CEFR del contenido (A1, A2, B1, B2, C1, C2)
+  - **Aceptación:** margen visual funcional en todos los bloques de teoría.
+
+- [ ] **COLOR-003 — Etiquetar niveles en bloques de teoría.**
+  - Cada bloque de teoría muestra su nivel CEFR (ej: "B1") junto al título
+  - **Aceptación:** nivel visible en cada bloque.
+
+- [ ] **COLOR-004 — Filtrar lecciones por nivel.**
+  - En la lista de lecciones, permitir filtrar por nivel CEFR
+  - **Aceptación:** filtrado funcional.
+
+---
+
+## Fase 11 — Configuración de nomenclatura gramatical
+
+**Depende de:** Fase 2 (módulo de Cursos).
+
+- [ ] **NOMEN-001 — Switch de nomenclatura en configuración.**
+  - Añadir switch: "Pretérito perfecto simple" ↔ "Pretérito indefinido"
+  - Guardar preferencia del usuario
+  - **Aceptación:** switch funcional y persistente.
+
+- [ ] **NOMEN-002 — Aplicar nomenclatura en bloques de gramática.**
+  - Los bloques `grammar_block.dart` usan el nombre seleccionado por el usuario
+  - Si el usuario elige "perfecto simple": usa "pretérito perfecto simple"
+  - Si el usuario elige "indefinido": usa "pretérito indefinido"
+  - **Aceptación:** nomenclatura consistente en toda la app.
+
+- [ ] **NOMEN-003 — Aplicar nomenclatura en datos de lecciones.**
+  - Los archivos de datos de lecciones (`lessons_data.dart`) leen la preferencia del usuario
+  - Todos los ejercicios y explicaciones usan el término correcto
+  - **Aceptación:** consistencia total en contenido.
+
+- [ ] **NOMEN-004 — Documentar decisión pedagógica.**
+  - Explicar en la app o documentación por qué existen dos nombres
+  - Referencia: RAE recomienda "pretérito perfecto simple"; muchos libros de texto usan "indefinido"
+  - **Aceptación:** decisión transparente para el usuario.
+
+---
+
 ## Registro de bloqueos y decisiones pendientes
 
 | ID | Pregunta o bloqueo | Responsable/acción siguiente | Estado |
@@ -235,6 +347,8 @@ Estados:
 | BLQ-002 | ¿Cuándo mejorar el módulo de Verbos? | Decidir con el usuario | Pendiente |
 | BLQ-003 | ¿Se mantiene el backend Java/Spring Boot? | Confirmar decisión | Pendiente |
 | BLQ-004 | ¿Qué plataformas se priorizan para el MVP? | Android, iOS, Web, Desktop | Pendiente |
+| BLQ-005 | ¿Qué paleta de colores usar para niveles CEFR? | Definir colores consistentes | Pendiente |
+| BLQ-006 | ¿Qué nombre usar por defecto en el switch? | "Pretérito perfecto simple" (RAE) | Pendiente |
 
 ---
 
@@ -277,4 +391,19 @@ Estados:
   - Sin backend ni base de datos
   - Progreso no persistente
 - **Siguiente tarea recomendada:** Validar que la lección "Los artículos" funciona correctamente en el emulador/dispositivo real.
+- **Documentos que deben actualizarse:** Este checklist (completado).
+
+---
+
+### Sesión — 2026-11-04
+- **Objetivo:** Definir nuevas funcionalidades: exámenes DELE/SIELE, modos libre/guiado, código de colores por nivel y switch de nomenclatura gramatical.
+- **Tareas abordadas:**
+  - Definir Fase 8 — Simulación de exámenes DELE/SIELE (5 tareas: DELE-001 a DELE-005)
+  - Definir Fase 9 — Modos de aprendizaje libre vs guiado (4 tareas: MODE-001 a MODE-004)
+  - Definir Fase 10 — Código de colores por nivel CEFR (4 tareas: COLOR-001 a COLOR-004)
+  - Definir Fase 11 — Configuración de nomenclatura gramatical (4 tareas: NOMEN-001 a NOMEN-004)
+- **Decisiones pendientes:**
+  - Paleta de colores exacta para niveles CEFR
+  - Nombre por defecto del switch (RAE recomienda "perfecto simple")
+  - Prioridad de implementación de las 4 fases
 - **Documentos que deben actualizarse:** Este checklist (completado).

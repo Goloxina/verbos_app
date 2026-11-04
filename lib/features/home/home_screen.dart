@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../core/state/app_state.dart';
 import '../../core/models/direction.dart';
 import '../learn/learn_screen.dart';
-import '../practice/practice_screen.dart';
 import '../settings/settings_screen.dart';
 import '../courses/course_list_screen.dart';
 
@@ -43,7 +42,7 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: GridView.count(
-        crossAxisCount: MediaQuery.of(context).size.width > 700 ? 3 : 1,
+        crossAxisCount: MediaQuery.of(context).size.width > 900 ? 3 : 2,
         padding: const EdgeInsets.all(16),
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
@@ -78,6 +77,30 @@ class HomeScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const LearnScreen()),
             ),
             accentColor: Colors.green,
+          ),
+          // --- MÓDULO 4: Exámenes DELE/SIELE ---
+          _HomeCard(
+            title: 'Exámenes',
+            subtitle: 'Simulacros DELE y SIELE',
+            icon: Icons.workspace_premium,
+            onTap: () => Navigator.pushNamed(context, '/exams'),
+            accentColor: Colors.purple,
+          ),
+          // --- MÓDULO 5: Desbloqueables ---
+          _HomeCard(
+            title: 'Desbloqueables',
+            subtitle: 'Niveles, logros y progreso',
+            icon: Icons.emoji_events,
+            onTap: () => Navigator.pushNamed(context, '/unlockables'),
+            accentColor: Colors.amber,
+          ),
+          // --- MÓDULO 6: Administración ---
+          _HomeCard(
+            title: 'Administración',
+            subtitle: 'Biblioteca léxica y contenidos',
+            icon: Icons.admin_panel_settings,
+            onTap: () => Navigator.pushNamed(context, '/admin'),
+            accentColor: Colors.teal,
           ),
         ],
       ),

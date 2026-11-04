@@ -106,6 +106,10 @@ El producto se compone de **3 módulos independientes**:
 - La aplicación final deberá contemplar móvil, tablet y PC.
 - La experiencia debe favorecer el aprendizaje y la comprensión, no solo la acumulación de puntos.
 - Se ha propuesto una pantalla inicial con acceso claro a las áreas principales y una navegación de usuario organizada.
+- Implementar un sistema de recompensas por los puntos de las lecciones, se desbloquearán videos divertidos relacionados como alex marteil o linguriosa, recetas, documentales de historia, novelas?
+-implementar un sistema de configuración que permita al estudiante elegir como se llaman algunas cosas en las que no hay criterio único (pretérito perfecto simple/pretérito indefinido)
+-codigo de colores para los verbos (un tono indicativo, otro subjuntivo y otro infinitivo, gerundio y participio)
+-Añadir modelos de examen y examenes SIELE y DELE 
 
 ### 5.2 Estructura de lecciones
 
