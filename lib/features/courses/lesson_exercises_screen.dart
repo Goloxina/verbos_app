@@ -324,7 +324,7 @@ class _LessonExercisesScreenState extends State<LessonExercisesScreen> {
   Widget _buildBlock(Block block) {
     return switch (block) {
       MultipleChoiceBlock mc => MultipleChoiceBlockWidget(
-          block: mc,
+          mc,
           onAnswered: (_) => _onBlockCorrect(),
         ),
       WriteBlock w => WriteBlockWidget(

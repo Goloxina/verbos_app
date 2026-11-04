@@ -4,7 +4,7 @@ import '../../core/state/app_state.dart';
 import '../../core/models/direction.dart';
 import '../learn/learn_screen.dart';
 import '../settings/settings_screen.dart';
-import '../courses/course_list_screen.dart';
+import '../courses/admin/admin_screen.dart';
 
 
 class HomeScreen extends StatelessWidget {
@@ -50,11 +50,11 @@ class HomeScreen extends StatelessWidget {
           // --- MÓDULO 1: Cursos ---
           _HomeCard(
             title: 'Cursos',
-            subtitle: 'Lecciones con gramática y ejercicios',
+            subtitle: 'Crear y editar cursos y unidades',
             icon: Icons.school,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const CourseListScreen()),
+              MaterialPageRoute(builder: (_) => const AdminScreen()),
             ),
             accentColor: Colors.blue,
           ),

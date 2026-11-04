@@ -34,6 +34,40 @@ class ExamModel {
   });
 }
 
+class AchievementModel {
+  final String id;
+  final String title;
+  final String description;
+  final IconData icon;
+  final int unlockCost; // ejercicios completados para desbloquear
+
+  const AchievementModel({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.unlockCost,
+  });
+}
+
+class UnlockableContent {
+  final String id;
+  final String title;
+  final String description;
+  final IconData icon;
+  final Color color;
+  final int unlockCost; // ejercicios completados para desbloquear
+
+  const UnlockableContent({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.color,
+    required this.unlockCost,
+  });
+}
+
 const Map<AppTheme, int> kThemeSeeds = {
   AppTheme.neutral: 0xFF7A6F63,
   AppTheme.mint: 0xFF2E7D32,
@@ -88,24 +122,208 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // ===== Niveles CEFR desbloqueados =====
-  final Set<CefrLevel> unlockedLevels = {CefrLevel.a1};
+  // ===== LOGROS =====
+  final List<AchievementModel> achievements = [
+    AchievementModel(
+      id: 'ach-first-exercise',
+      title: 'Primer ejercicio',
+      description: 'Completa tu primer ejercicio',
+      icon: Icons.rocket_launch,
+      unlockCost: 1,
+    ),
+    AchievementModel(
+      id: 'ach-seven-days',
+      title: 'Racha de 7 días',
+      description: 'Practica 7 días seguidos',
+      icon: Icons.local_fire_department,
+      unlockCost: 7,
+    ),
+    AchievementModel(
+      id: 'ach-100-exercises',
+      title: '100 ejercicios',
+      description: 'Completa 100 ejercicios',
+      icon: Icons.emoji_events,
+      unlockCost: 100,
+    ),
+    AchievementModel(
+      id: 'ach-dele-passed',
+      title: 'Examen aprobado',
+      description: 'Aprueba un examen DELE/SIELE',
+      icon: Icons.workspace_premium,
+      unlockCost: 0,
+    ),
+    AchievementModel(
+      id: 'ach-500-exercises',
+      title: 'Medio millar',
+      description: 'Completa 500 ejercicios',
+      icon: Icons.celebration_outlined,
+      unlockCost: 500,
+    ),
+  ];
 
-  void unlockLevel(CefrLevel level) {
-    if (unlockedLevels.contains(level)) return;
-    unlockedLevels.add(level);
-    notifyListeners();
+  final Set<String> unlockedAchievements = {};
+
+  bool isAchievementUnlocked(String id) => unlockedAchievements.contains(id);
+
+  void checkAchievements() {
+    for (final achievement in achievements) {
+      if (!unlockedAchievements.contains(achievement.id)) {
+        if (practicedVerbCount >= achievement.unlockCost) {
+          unlockedAchievements.add(achievement.id);
+          notifyListeners();
+        }
+      }
+    }
   }
 
-  bool isLevelUnlocked(CefrLevel level) => unlockedLevels.contains(level);
+  // ===== VIDEOS DESBLOQUEABLES =====
+  final List<UnlockableContent> unlockableVideos = [
+    UnlockableContent(
+      id: 'vid-spain-tour',
+      title: 'Tour virtual por España',
+      description: 'Recorre ciudades españolas y aprende vocabulario',
+      icon: Icons.videocam,
+      color: const Color(0xFFE57373),
+      unlockCost: 20,
+    ),
+    UnlockableContent(
+      id: 'vid-cooking',
+      title: 'Cocina española',
+      description: 'Aprende vocabulario de cocina con recetas reales',
+      icon: Icons.videocam,
+      color: const Color(0xFFE57373),
+      unlockCost: 30,
+    ),
+    UnlockableContent(
+      id: 'vid-music',
+      title: 'Música en español',
+      description: 'Canciones populares para practicar comprensión auditiva',
+      icon: Icons.videocam,
+      color: const Color(0xFFE57373),
+      unlockCost: 40,
+    ),
+    UnlockableContent(
+      id: 'vid-story',
+      title: 'Cuentos cortos',
+      description: 'Historias narradas para mejorar comprensión',
+      icon: Icons.videocam,
+      color: const Color(0xFFE57373),
+      unlockCost: 50,
+    ),
+  ];
 
-  // Obtener siguiente nivel para desbloquear
-  CefrLevel? get nextLevelToUnlock {
-    const all = CefrLevel.values;
-    for (int i = 1; i < all.length; i++) {
-      if (!unlockedLevels.contains(all[i])) return all[i];
+  final Set<String> unlockedVideos = {};
+
+  bool isVideoUnlocked(String id) => unlockedVideos.contains(id);
+
+  bool canUnlockVideo(UnlockableContent video) =>
+      !unlockedVideos.contains(video.id) && practicedVerbCount >= video.unlockCost;
+
+  void unlockVideo(String id) {
+    if (!unlockedVideos.contains(id)) {
+      unlockedVideos.add(id);
+      notifyListeners();
     }
-    return null; // todos desbloqueados
+  }
+
+  // ===== RECETAS DESBLOQUEABLES =====
+  final List<UnlockableContent> unlockableRecipes = [
+    UnlockableContent(
+      id: 'rec-tortilla',
+      title: 'Tortilla española',
+      description: 'Ingredientes, pasos y vocabulario de cocina',
+      icon: Icons.restaurant,
+      color: const Color(0xFFFFA726),
+      unlockCost: 15,
+    ),
+    UnlockableContent(
+      id: 'rec-paella',
+      title: 'Paella valenciana',
+      description: 'La receta clásica con vocabulario regional',
+      icon: Icons.restaurant,
+      color: const Color(0xFFFFA726),
+      unlockCost: 25,
+    ),
+    UnlockableContent(
+      id: 'rec-gazpacho',
+      title: 'Gazpacho andaluz',
+      description: 'Receta fría con vocabulario de verduras',
+      icon: Icons.restaurant,
+      color: const Color(0xFFFFA726),
+      unlockCost: 35,
+    ),
+    UnlockableContent(
+      id: 'rec-churros',
+      title: 'Churros con chocolate',
+      description: 'Desayuno español con vocabulario de dulces',
+      icon: Icons.restaurant,
+      color: const Color(0xFFFFA726),
+      unlockCost: 45,
+    ),
+  ];
+
+  final Set<String> unlockedRecipes = {};
+
+  bool isRecipeUnlocked(String id) => unlockedRecipes.contains(id);
+
+  bool canUnlockRecipe(UnlockableContent recipe) =>
+      !unlockedRecipes.contains(recipe.id) && practicedVerbCount >= recipe.unlockCost;
+
+  void unlockRecipe(String id) {
+    if (!unlockedRecipes.contains(id)) {
+      unlockedRecipes.add(id);
+      notifyListeners();
+    }
+  }
+
+  // ===== POESÍAS DESBLOQUEABLES =====
+  final List<UnlockableContent> unlockablePoems = [
+    UnlockableContent(
+      id: 'poem-love',
+      title: 'Poema de amor (García Lorca)',
+      description: 'Poema clásico con vocabulario literario',
+      icon: Icons.format_quote,
+      color: const Color(0xFF81C784),
+      unlockCost: 20,
+    ),
+    UnlockableContent(
+      id: 'poem-nature',
+      title: 'Poema de la naturaleza (Machado)',
+      description: 'Versos sobre el paisaje español',
+      icon: Icons.format_quote,
+      color: const Color(0xFF81C784),
+      unlockCost: 30,
+    ),
+    UnlockableContent(
+      id: 'poem-time',
+      title: 'Poema del tiempo (Neruda)',
+      description: 'Poesía en español con vocabulario abstracto',
+      icon: Icons.format_quote,
+      color: const Color(0xFF81C784),
+      unlockCost: 40,
+    ),
+    UnlockableContent(
+      id: 'poem-city',
+      title: 'Poema de la ciudad (Vallejo)',
+      description: 'Versos urbanos con vocabulario cotidiano',
+      icon: Icons.format_quote,
+      color: const Color(0xFF81C784),
+      unlockCost: 50,
+    ),
+  ];
+
+  final Set<String> unlockedPoems = {};
+
+  bool isPoemUnlocked(String id) => unlockedPoems.contains(id);
+
+  bool canUnlockPoem(UnlockableContent poem) =>
+      !unlockedPoems.contains(poem.id) && practicedVerbCount >= poem.unlockCost;
+
+  void unlockPoem(String id) {
+    if (!unlockedPoems.contains(id)) {
+      unlockedPoems.add(id);
+      notifyListeners();
+    }
   }
 
   // ===== Progreso de exámenes =====

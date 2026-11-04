@@ -15,88 +15,100 @@ class UnlockablesScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // --- Sección: Niveles CEFR ---
+          // --- Sección: Logros ---
           _SectionHeader(
-            title: 'Niveles CEFR',
-            subtitle: 'Desbloquea nuevos niveles gramaticales y de vocabulario',
+            title: 'Logros',
+            subtitle: 'Insignias por completar objetivos',
           ),
           const SizedBox(height: 8),
-          ...CefrLevel.values.map((level) {
-            final isUnlocked = app.isLevelUnlocked(level);
-            final isNext = level == app.nextLevelToUnlock;
-            return _LevelCard(
-              level: level,
-              isUnlocked: isUnlocked,
-              isNext: isNext,
+          ...app.achievements.map((achievement) {
+            final unlocked = app.isAchievementUnlocked(achievement.id);
+            return _AchievementCard(
+              icon: achievement.icon,
+              title: achievement.title,
+              description: achievement.description,
+              unlocked: unlocked,
               theme: theme,
             );
           }),
-          if (app.nextLevelToUnlock == null) ...[
-            const SizedBox(height: 16),
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.celebration_outlined, color: Colors.amber),
-                    const SizedBox(width: 8),
-                    Text(
-                      '¡Todos los niveles CEFR desbloqueados!',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
 
           const SizedBox(height: 24),
           const Divider(height: 1),
           const SizedBox(height: 16),
 
-          // --- Sección: Logros ---
+          // --- Sección: Videos ---
           _SectionHeader(
-            title: 'Logros',
-            subtitle: 'Completa ejercicios para ganar insignias',
+            title: 'Videos',
+            subtitle: 'Contenido audiovisual para practicar',
           ),
           const SizedBox(height: 8),
-          _Achievement(
-            icon: Icons.rocket_launch,
-            title: 'Primer ejercicio',
-            description: 'Completa tu primer ejercicio',
-            unlocked: app.practicedVerbCount >= 1,
+          ...app.unlockableVideos.map((video) {
+            final isUnlocked = app.isVideoUnlocked(video.id);
+            final canUnlock = app.canUnlockVideo(video);
+            return _UnlockableCard(
+              icon: video.icon,
+              color: video.color,
+              title: video.title,
+              description: video.description,
+              isUnlocked: isUnlocked,
+              unlockCost: video.unlockCost,
+              canUnlock: canUnlock,
+              onUnlock: () => app.unlockVideo(video.id),
+              theme: theme,
+            );
+          }),
+
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+
+          // --- Sección: Recetas ---
+          _SectionHeader(
+            title: 'Recetas',
+            subtitle: 'Aprende vocabulario con recetas españolas',
           ),
-          _Achievement(
-            icon: Icons.local_fire_department,
-            title: 'Racha de 7 días',
-            description: 'Practica 7 días seguidos',
-            unlocked: app.practiceDays >= 7,
+          const SizedBox(height: 8),
+          ...app.unlockableRecipes.map((recipe) {
+            final isUnlocked = app.isRecipeUnlocked(recipe.id);
+            final canUnlock = app.canUnlockRecipe(recipe);
+            return _UnlockableCard(
+              icon: recipe.icon,
+              color: recipe.color,
+              title: recipe.title,
+              description: recipe.description,
+              isUnlocked: isUnlocked,
+              unlockCost: recipe.unlockCost,
+              canUnlock: canUnlock,
+              onUnlock: () => app.unlockRecipe(recipe.id),
+              theme: theme,
+            );
+          }),
+
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+
+          // --- Sección: Poesías ---
+          _SectionHeader(
+            title: 'Poesías',
+            subtitle: 'Textos literarios para mejorar la comprensión',
           ),
-          _Achievement(
-            icon: Icons.emoji_events,
-            title: '100 ejercicios',
-            description: 'Completa 100 ejercicios',
-            unlocked: app.practicedVerbCount >= 100,
-          ),
-          _Achievement(
-            icon: Icons.workspace_premium,
-            title: 'Examen aprobado',
-            description: 'Aprueba un examen DELE/SIELE',
-            unlocked: false,
-          ),
-          _Achievement(
-            icon: Icons.auto_awesome,
-            title: 'Dominio total',
-            description: 'Desbloquea todos los niveles CEFR',
-            unlocked: app.nextLevelToUnlock == null,
-          ),
+          const SizedBox(height: 8),
+          ...app.unlockablePoems.map((poem) {
+            final isUnlocked = app.isPoemUnlocked(poem.id);
+            final canUnlock = app.canUnlockPoem(poem);
+            return _UnlockableCard(
+              icon: poem.icon,
+              color: poem.color,
+              title: poem.title,
+              description: poem.description,
+              isUnlocked: isUnlocked,
+              unlockCost: poem.unlockCost,
+              canUnlock: canUnlock,
+              onUnlock: () => app.unlockPoem(poem.id),
+              theme: theme,
+            );
+          }),
 
           const SizedBox(height: 24),
           const Divider(height: 1),
@@ -132,9 +144,21 @@ class UnlockablesScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   _ProgressRow(
-                    label: 'Exámenes desbloqueados',
-                    value: '${app.examModels.where((m) => m.isUnlocked).length}/${app.examModels.length}',
-                    icon: Icons.workspace_premium,
+                    label: 'Videos desbloqueados',
+                    value: '${app.unlockableVideos.where((v) => app.isVideoUnlocked(v.id)).length}/${app.unlockableVideos.length}',
+                    icon: Icons.videocam,
+                  ),
+                  const Divider(height: 1),
+                  _ProgressRow(
+                    label: 'Recetas desbloqueadas',
+                    value: '${app.unlockableRecipes.where((r) => app.isRecipeUnlocked(r.id)).length}/${app.unlockableRecipes.length}',
+                    icon: Icons.restaurant,
+                  ),
+                  const Divider(height: 1),
+                  _ProgressRow(
+                    label: 'Poesías desbloqueadas',
+                    value: '${app.unlockablePoems.where((p) => app.isPoemUnlocked(p.id)).length}/${app.unlockablePoems.length}',
+                    icon: Icons.format_quote,
                   ),
                 ],
               ),
@@ -176,27 +200,70 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _LevelCard extends StatelessWidget {
-  final CefrLevel level;
-  final bool isUnlocked;
-  final bool isNext;
+class _AchievementCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool unlocked;
   final ThemeData theme;
 
-  const _LevelCard({
-    required this.level,
-    required this.isUnlocked,
-    required this.isNext,
+  const _AchievementCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.unlocked,
     required this.theme,
   });
 
   @override
   Widget build(BuildContext context) {
-    final app = context.read<AppState>();
-    final color = _cefrColor(level);
-    final label = level.name.toUpperCase();
-    final nextLevel = app.nextLevelToUnlock;
-    final canUnlock = nextLevel == level;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(
+          icon,
+          color: unlocked ? Colors.amber : theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: unlocked ? null : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        subtitle: Text(description),
+        trailing: unlocked
+            ? const Icon(Icons.celebration_outlined, color: Colors.amber)
+            : const Icon(Icons.lock_outline, color: Colors.grey),
+      ),
+    );
+  }
+}
 
+class _UnlockableCard extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String description;
+  final bool isUnlocked;
+  final int unlockCost;
+  final bool canUnlock;
+  final VoidCallback onUnlock;
+  final ThemeData theme;
+
+  const _UnlockableCard({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.description,
+    required this.isUnlocked,
+    required this.unlockCost,
+    required this.canUnlock,
+    required this.onUnlock,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
@@ -220,14 +287,10 @@ class _LevelCard extends StatelessWidget {
                 color: isUnlocked ? color.withOpacity(0.2) : theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
-              child: Center(
-                child: Text(
-                  label,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: isUnlocked ? color : theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+              child: Icon(
+                icon,
+                size: 28,
+                color: isUnlocked ? color : theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(width: 16),
@@ -236,93 +299,41 @@ class _LevelCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Nivel $label',
+                    title,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: isUnlocked ? null : theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (isNext && !isUnlocked)
-                    Text(
-                      'Siguiente nivel — ${app.unlockCostForNextExam} ejercicios para desbloquear',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: canUnlock ? Colors.green : theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: isUnlocked ? null : theme.colorScheme.onSurfaceVariant,
                     ),
-                  if (isUnlocked)
-                    Text(
-                      'Desbloqueado',
-                      style: theme.textTheme.labelSmall?.copyWith(color: color),
+                  ),
+                  if (!isUnlocked)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '🔒 ${unlockCost} ejercicios para desbloquear',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: canUnlock ? Colors.green : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                 ],
               ),
             ),
-            if (isNext && canUnlock)
+            if (isUnlocked)
+              const Icon(Icons.check_circle, color: Colors.green)
+            else if (canUnlock)
               FilledButton.tonal(
-                onPressed: () {
-                  app.unlockLevel(level);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('🎉 ¡Nivel ${label} desbloqueado!'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
+                onPressed: onUnlock,
                 child: const Text('Desbloquear'),
               ),
-            if (isUnlocked)
-              const Icon(Icons.check_circle, color: Colors.green),
           ],
         ),
-      ),
-    );
-  }
-
-  Color _cefrColor(CefrLevel level) {
-    switch (level) {
-      case CefrLevel.a1: return const Color(0xFF81C784);
-      case CefrLevel.a2: return const Color(0xFF4CAF50);
-      case CefrLevel.b1: return const Color(0xFFFFEE58);
-      case CefrLevel.b2: return const Color(0xFFFFA726);
-      case CefrLevel.c1: return const Color(0xFFE57373);
-      case CefrLevel.c2: return const Color(0xFFEF5350);
-    }
-  }
-}
-
-class _Achievement extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-  final bool unlocked;
-
-  const _Achievement({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.unlocked,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: unlocked ? Colors.amber : theme.colorScheme.onSurfaceVariant,
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: unlocked ? null : theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        subtitle: Text(description),
-        trailing: unlocked
-            ? const Icon(Icons.celebration_outlined, color: Colors.amber)
-            : const Icon(Icons.lock_outline, color: Colors.grey),
       ),
     );
   }

@@ -3,6 +3,8 @@
 // Servicio para gestionar el progreso del alumno.
 // Los datos se persisten en shared_preferences.
 // Notifica a los listeners cuando cambia el progreso.
+//
+// Adaptado a la nueva jerarquía: courseId → unitId
 
 import 'dart:convert';
 
@@ -23,7 +25,7 @@ class ProgressService extends ChangeNotifier {
   factory ProgressService() => _instance;
   ProgressService._internal();
 
-  /// Mapa de progreso por lección: lessonId → LessonProgress
+  /// Mapa de progreso por unidad: unitId → LessonProgress
   final Map<String, LessonProgress> _progress = {};
 
   bool _isLoaded = false;
@@ -44,7 +46,6 @@ class ProgressService extends ChangeNotifier {
           _progress[lesson.lessonId] = lesson;
         }
       } catch (e) {
-        // ignore: avoid_print
         debugPrint('Error loading progress: $e');
       }
     }
@@ -60,32 +61,32 @@ class ProgressService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Obtiene el progreso de una lección.
+  /// Obtiene el progreso de una unidad.
   /// Si no existe, crea uno nuevo.
-  LessonProgress getProgress(String lessonId) {
-    if (!_progress.containsKey(lessonId)) {
-      _progress[lessonId] = LessonProgress.newProgress(lessonId);
+  LessonProgress getProgress(String unitId) {
+    if (!_progress.containsKey(unitId)) {
+      _progress[unitId] = LessonProgress.newProgress(unitId);
     }
-    return _progress[lessonId]!;
+    return _progress[unitId]!;
   }
 
   /// Marca un modo como completado y desbloquea los restantes.
-  void completeMode(String lessonId, LessonMode mode) {
-    final progress = getProgress(lessonId);
+  void completeMode(String unitId, LessonMode mode) {
+    final progress = getProgress(unitId);
     progress.completeMode(mode);
     saveProgress();
   }
 
   /// Añade puntos a un nivel de dificultad.
-  void addDifficultyPoints(String lessonId, ExerciseDifficulty difficulty, int points) {
-    final progress = getProgress(lessonId);
+  void addDifficultyPoints(String unitId, ExerciseDifficulty difficulty, int points) {
+    final progress = getProgress(unitId);
     progress.addDifficultyPoints(difficulty, points);
     saveProgress();
   }
 
   /// Añade un ejercicio completado.
-  void addCompletedExercise(String lessonId, String exerciseId) {
-    final progress = getProgress(lessonId);
+  void addCompletedExercise(String unitId, String exerciseId) {
+    final progress = getProgress(unitId);
     progress.addCompletedExercise(exerciseId);
     saveProgress();
   }
@@ -93,9 +94,9 @@ class ProgressService extends ChangeNotifier {
   /// Obtiene todos los progresos.
   Map<String, LessonProgress> getAllProgress() => Map.unmodifiable(_progress);
 
-  /// Reinicia el progreso de una lección.
-  void resetProgress(String lessonId) {
-    _progress.remove(lessonId);
+  /// Reinicia el progreso de una unidad.
+  void resetProgress(String unitId) {
+    _progress.remove(unitId);
     saveProgress();
   }
 
