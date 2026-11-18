@@ -1,21 +1,15 @@
-// lib/features/courses/blocks/write_block.dart
-//
-// Ejercicio de escribir respuesta.
-// Muestra una pista/instrucción y un campo de texto.
-// Valida la respuesta con flexibilidad (ignora mayúsculas/minúsculas).
+﻿// lib/features/courses/blocks/write_block.dart
+// Migrado: usa TranslationService
 
 import 'package:flutter/material.dart';
 import '../models/block.dart';
+import '../services/translation_service.dart';
+import '../providers/lesson_language_provider.dart';
 
 class WriteBlockWidget extends StatefulWidget {
   final WriteBlock block;
   final void Function(bool isCorrect)? onAnswered;
-
-  const WriteBlockWidget({
-    super.key,
-    required this.block,
-    this.onAnswered,
-  });
+  const WriteBlockWidget({super.key, required this.block, this.onAnswered});
 
   @override
   State<WriteBlockWidget> createState() => _WriteBlockWidgetState();
@@ -30,38 +24,34 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
   void _checkAnswer() {
     final input = _controller.text.trim().toLowerCase();
     if (input.isEmpty) return;
-
-    final correct = widget.block.correctAnswers
-        .any((answer) => answer.trim().toLowerCase() == input);
-
+    final correct = widget.block.correctAnswers.any((answer) => answer.trim().toLowerCase() == input);
     setState(() {
-      _feedback = correct ? '¡Correcto!' : 'Incorrecto. La respuesta es: ${widget.block.correctAnswers.first}';
+      _feedback = correct ? t('correct-answer', '\u00a1Correcto!') : t('wrong-answer', 'Incorrecto. La respuesta es: %s').replaceAll('%s', widget.block.correctAnswers.first);
       _isCorrect = correct;
       _hasAnswered = true;
     });
-
-    if (correct) {
-      widget.onAnswered?.call(true);
-    }
+    if (correct) widget.onAnswered?.call(true);
   }
 
   void _reset() {
     _controller.clear();
-    setState(() {
-      _feedback = null;
-      _isCorrect = false;
-      _hasAnswered = false;
-    });
+    setState(() { _feedback = null; _isCorrect = false; _hasAnswered = false; });
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void dispose() { _controller.dispose(); super.dispose(); }
+
+  String t(String key, String def) {
+    final provider = LessonLanguageProvider.of(context);
+    final langCode = provider?.displayLanguageCode ?? 'es';
+    final lessonId = provider?.lessonId ?? 'write';
+    return TranslationService().translate(lessonId, key, def, languageCode: langCode);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Suscribirse al provider para reconstruir cuando cambie el idioma
+    LessonLanguageProvider.of(context);
     final theme = Theme.of(context);
     final block = widget.block;
 
@@ -74,114 +64,52 @@ class _WriteBlockWidgetState extends State<WriteBlockWidget> {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.edit,
-                  color: theme.colorScheme.primary,
-                  size: 24,
-                ),
+                Icon(Icons.edit, color: theme.colorScheme.primary, size: 24),
                 const SizedBox(width: 8),
-                Text(
-                  'Escribe la respuesta',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+                Text(t('write-prompt', 'Escribe la respuesta'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
               ],
             ),
             const SizedBox(height: 16),
             Divider(color: theme.colorScheme.outlineVariant),
             const SizedBox(height: 16),
-            Text(
-              block.prompt,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text(block.prompt, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
             if (block.hint != null) ...[
               const SizedBox(height: 8),
-              Text(
-                'Pista: ${block.hint}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontStyle: FontStyle.italic,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              Text(t('write-hint-prefix', 'Pista: ') + block.hint!, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
             ],
             const SizedBox(height: 16),
             TextField(
               controller: _controller,
               enabled: !_hasAnswered,
               decoration: InputDecoration(
-                hintText: 'Escribe tu respuesta...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: _feedback != null
-                        ? (_isCorrect ? Colors.green : Colors.red)
-                        : theme.colorScheme.outline,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
+                hintText: t('write-input-hint', 'Escribe tu respuesta...'),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _feedback != null ? (_isCorrect ? Colors.green : Colors.red) : theme.colorScheme.outline)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: theme.colorScheme.primary)),
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-                suffixIcon: _hasAnswered
-                    ? IconButton(
-                        icon: const Icon(Icons.refresh),
-                        onPressed: _reset,
-                        tooltip: 'Reintentar',
-                      )
-                    : null,
+                suffixIcon: _hasAnswered ? IconButton(icon: const Icon(Icons.refresh), onPressed: _reset, tooltip: t('write-try-again', 'Reintentar')) : null,
               ),
               onSubmitted: (_) => _checkAnswer(),
             ),
             const SizedBox(height: 12),
-            if (!_hasAnswered)
-              FilledButton(
-                onPressed: _controller.text.trim().isNotEmpty ? _checkAnswer : null,
-                child: const Text('Comprobar'),
-              ),
+            if (!_hasAnswered) FilledButton(onPressed: _controller.text.trim().isNotEmpty ? _checkAnswer : null, child: Text(t('write-check', 'Comprobar'))),
             if (_feedback != null) ...[
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _isCorrect
-                      ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.orange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                decoration: BoxDecoration(color: _isCorrect ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      _isCorrect ? Icons.check_circle : Icons.info,
-                      color: _isCorrect ? Colors.green : Colors.orange,
-                      size: 20,
-                    ),
+                    Icon(_isCorrect ? Icons.check_circle : Icons.info, color: _isCorrect ? Colors.green : Colors.orange, size: 20),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _feedback!,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
+                    Expanded(child: Text(_feedback!, style: theme.textTheme.bodyMedium)),
                   ],
                 ),
               ),
               if (block.explanation != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  block.explanation!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                Text(block.explanation!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ],
             ],
           ],
