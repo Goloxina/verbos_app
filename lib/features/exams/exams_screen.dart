@@ -27,9 +27,6 @@ class _ExamsScreenState extends State<ExamsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final app = context.watch<AppState>();
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Exámenes DELE / SIELE'),
@@ -263,7 +260,7 @@ class _CefrBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isUnlocked ? color.withOpacity(0.2) : theme.colorScheme.surfaceContainerHighest,
+        color: isUnlocked ? color.withValues(alpha: 0.2) : theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: isUnlocked ? color : theme.colorScheme.outlineVariant,

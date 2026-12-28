@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import '../../../core/state/app_state.dart';
 import '../models/course.dart';
 import '../models/course_status.dart';
 import '../models/unit.dart';
@@ -8,15 +7,14 @@ import '../models/unit_status.dart';
 import '../models/content_block.dart';
 import '../models/exercise.dart';
 import '../models/exercise_group.dart';
-import '../models/media_asset.dart';
-import 'course_storage.dart';
+import 'course_firebase_service.dart';
 
 /// Servicio principal del módulo de cursos.
 ///
 /// Orquesta las operaciones de negocio: CRUD, búsqueda, ordenación.
-/// No accede directamente a SharedPreferences — delega en [CourseStorage].
+/// Usa [CourseFirebaseService] para persistencia en Firebase Firestore.
 class CourseService extends ChangeNotifier {
-  final CourseStorage _storage = CourseStorage();
+  final CourseFirebaseService _firebase = CourseFirebaseService();
 
   // Estado interno (no expuesto directamente)
   List<Course> _courses = [];
@@ -24,10 +22,10 @@ class CourseService extends ChangeNotifier {
 
   // ===== INICIALIZACIÓN =====
 
-  /// Carga todos los datos desde almacenamiento.
+  /// Carga todos los datos desde Firebase Firestore.
   Future<void> initialize() async {
-    _courses = await _storage.loadCourses();
-    _units = await _storage.loadUnits();
+    _courses = await _firebase.loadCourses();
+    _units = await _firebase.loadUnits();
     notifyListeners();
   }
 
@@ -57,26 +55,31 @@ class CourseService extends ChangeNotifier {
     }
   }
 
+  Exercise? getExercise(String unitId, String exerciseId) {
+    final unit = getUnit(unitId);
+    if (unit == null) return null;
+    for (final exercise in unit.exercises) {
+      if (exercise.id == exerciseId) return exercise;
+    }
+    return null;
+  }
+
   /// Obtiene todas las unidades de un curso.
   List<Unit> getUnitsByCourse(String courseId) {
-    return _units
-        .where((u) => u.courseId == courseId)
-        .toList()
+    return _units.where((u) => u.courseId == courseId).toList()
       ..sort((a, b) => a.order.compareTo(b.order));
   }
 
   /// Obtiene todas las unidades publicadas de un curso.
   List<Unit> getPublishedUnitsByCourse(String courseId) {
-    return getUnitsByCourse(courseId)
-        .where((u) => u.status == UnitStatus.published)
-        .toList();
+    return getUnitsByCourse(
+      courseId,
+    ).where((u) => u.status == UnitStatus.published).toList();
   }
 
   /// Obtiene todos los cursos publicados.
   List<Course> getPublishedCourses() {
-    return _courses
-        .where((c) => c.status == CourseStatus.published)
-        .toList()
+    return _courses.where((c) => c.status == CourseStatus.published).toList()
       ..sort((a, b) => a.order.compareTo(b.order));
   }
 
@@ -103,11 +106,10 @@ class CourseService extends ChangeNotifier {
 
   /// Elimina un curso por ID.
   Future<void> deleteCourse(String id) async {
+    await _firebase.deleteCourse(id);
     _courses.removeWhere((c) => c.id == id);
     // También eliminar unidades del curso
     _units.removeWhere((u) => u.courseId == id);
-    await _persistCourses();
-    await _persistUnits();
     notifyListeners();
   }
 
@@ -140,6 +142,7 @@ class CourseService extends ChangeNotifier {
 
   /// Elimina una unidad por ID.
   Future<void> deleteUnit(String id) async {
+    await _firebase.deleteUnit(id);
     _units.removeWhere((u) => u.id == id);
     // Eliminar referencia del curso
     for (final course in _courses) {
@@ -150,11 +153,38 @@ class CourseService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Actualiza un bloque de contenido existente.
+  Future<void> updateContentBlock(
+    String unitId,
+    String blockId,
+    ContentBlock block, {
+    required bool isInductive,
+  }) async {
+    final unitIndex = _units.indexWhere((u) => u.id == unitId);
+    if (unitIndex == -1) {
+      throw Exception('Unidad no encontrada: $unitId');
+    }
+
+    final unit = _units[unitIndex];
+    final blocks = isInductive ? unit.inductiveBlocks : unit.theoryBlocks;
+    final blockIndex = blocks.indexWhere((b) => b.id == blockId);
+    if (blockIndex == -1) {
+      throw Exception('Bloque no encontrado: $blockId');
+    }
+
+    blocks[blockIndex] = block;
+    await _persistUnits();
+    notifyListeners();
+  }
+
   // ===== BLOQUES DE CONTENIDO =====
 
   /// Añade un bloque de contenido a una unidad.
-  Future<void> addContentBlock(String unitId, ContentBlock block,
-      {required bool isInductive}) async {
+  Future<void> addContentBlock(
+    String unitId,
+    ContentBlock block, {
+    required bool isInductive,
+  }) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) {
       throw Exception('Unidad no encontrada: $unitId');
@@ -173,8 +203,11 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Elimina un bloque de contenido de una unidad.
-  Future<void> removeContentBlock(String unitId, String blockId,
-      {required bool isInductive}) async {
+  Future<void> removeContentBlock(
+    String unitId,
+    String blockId, {
+    required bool isInductive,
+  }) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) return;
 
@@ -191,8 +224,11 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Reordena bloques de contenido de una unidad.
-  Future<void> reorderContentBlocks(String unitId, List<String> blockIds,
-      {required bool isInductive}) async {
+  Future<void> reorderContentBlocks(
+    String unitId,
+    List<String> blockIds, {
+    required bool isInductive,
+  }) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) return;
 
@@ -204,7 +240,10 @@ class CourseService extends ChangeNotifier {
     // Reordenar según la lista de IDs
     final ordered = <ContentBlock>[];
     for (final id in blockIds) {
-      final block = blocks.firstWhere((b) => b.id == id, orElse: () => blocks.first);
+      final block = blocks.firstWhere(
+        (b) => b.id == id,
+        orElse: () => blocks.first,
+      );
       ordered.add(block);
     }
 
@@ -222,7 +261,10 @@ class CourseService extends ChangeNotifier {
   // ===== EJERCICIOS =====
 
   /// Crea un grupo de ejercicios para una unidad.
-  Future<ExerciseGroup> createExerciseGroup(String unitId, ExerciseGroup group) async {
+  Future<ExerciseGroup> createExerciseGroup(
+    String unitId,
+    ExerciseGroup group,
+  ) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) {
       throw Exception('Unidad no encontrada: $unitId');
@@ -238,13 +280,24 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Añade un ejercicio a un grupo.
-  Future<void> addExerciseToGroup(String unitId, String groupId, Exercise exercise) async {
+  Future<void> addExerciseToGroup(
+    String unitId,
+    String groupId,
+    Exercise exercise,
+  ) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) return;
 
     final unit = _units[unitIndex];
     final groupIndex = unit.exerciseGroups.indexWhere((g) => g.id == groupId);
     if (groupIndex == -1) return;
+
+    final existingIndex = unit.exercises.indexWhere((e) => e.id == exercise.id);
+    if (existingIndex == -1) {
+      unit.exercises.add(exercise);
+    } else {
+      unit.exercises[existingIndex] = exercise;
+    }
 
     final group = unit.exerciseGroups[groupIndex];
     group.addExercise(exercise.id);
@@ -255,8 +308,33 @@ class CourseService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateExercise(
+    String unitId,
+    String exerciseId,
+    Exercise exercise,
+  ) async {
+    final unitIndex = _units.indexWhere((u) => u.id == unitId);
+    if (unitIndex == -1) {
+      throw Exception('Unidad no encontrada: $unitId');
+    }
+
+    final unit = _units[unitIndex];
+    final exerciseIndex = unit.exercises.indexWhere((e) => e.id == exerciseId);
+    if (exerciseIndex == -1) {
+      throw Exception('Ejercicio no encontrado: $exerciseId');
+    }
+
+    unit.exercises[exerciseIndex] = exercise;
+    await _persistUnits();
+    notifyListeners();
+  }
+
   /// Elimina un ejercicio de un grupo.
-  Future<void> removeExerciseFromGroup(String unitId, String groupId, String exerciseId) async {
+  Future<void> removeExerciseFromGroup(
+    String unitId,
+    String groupId,
+    String exerciseId,
+  ) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) return;
 
@@ -266,6 +344,7 @@ class CourseService extends ChangeNotifier {
 
     final group = unit.exerciseGroups[groupIndex];
     group.removeExercise(exerciseId);
+    unit.exercises.removeWhere((e) => e.id == exerciseId);
 
     unit.exerciseGroups[groupIndex] = group;
     _units[unitIndex] = unit;
@@ -279,7 +358,14 @@ class CourseService extends ChangeNotifier {
     if (unitIndex == -1) return;
 
     final unit = _units[unitIndex];
-    unit.exerciseGroups.removeWhere((g) => g.id == groupId);
+    final groupIndex = unit.exerciseGroups.indexWhere((g) => g.id == groupId);
+    if (groupIndex == -1) return;
+
+    final exerciseIds = List<String>.from(
+      unit.exerciseGroups[groupIndex].exerciseIds,
+    );
+    unit.exerciseGroups.removeAt(groupIndex);
+    unit.exercises.removeWhere((e) => exerciseIds.contains(e.id));
 
     _units[unitIndex] = unit;
     await _persistUnits();
@@ -303,7 +389,10 @@ class CourseService extends ChangeNotifier {
   }
 
   /// Elimina vocabulario de una unidad.
-  Future<void> removeVocabularyFromUnit(String unitId, String vocabularyId) async {
+  Future<void> removeVocabularyFromUnit(
+    String unitId,
+    String vocabularyId,
+  ) async {
     final unitIndex = _units.indexWhere((u) => u.id == unitId);
     if (unitIndex == -1) return;
 
@@ -317,10 +406,10 @@ class CourseService extends ChangeNotifier {
   // ===== PERSISTENCIA INTERNA =====
 
   Future<void> _persistCourses() async {
-    await _storage.saveCourses(_courses);
+    await _firebase.saveCourses(_courses);
   }
 
   Future<void> _persistUnits() async {
-    await _storage.saveUnits(_units);
+    await _firebase.saveUnits(_units);
   }
 }

@@ -24,13 +24,19 @@ class CourseStorage {
 
   Future<List<Course>> loadCourses() async {
     final jsonString = await _storage.readSetting<String>(_coursesKey);
-    if (jsonString == null || jsonString.isEmpty) return [];
+    debugPrint('[CourseStorage] KEY=$_coursesKey VALUE=$jsonString');
+    if (jsonString == null || jsonString.isEmpty) {
+      debugPrint('[CourseStorage] No courses found in storage');
+      return [];
+    }
 
     try {
       final List<dynamic> jsonList = jsonDecode(jsonString);
-      return jsonList
+      final courses = jsonList
           .map((c) => Course.fromJson(c as Map<String, dynamic>))
           .toList();
+      debugPrint('[CourseStorage] Loaded ${courses.length} courses');
+      return courses;
     } catch (e) {
       debugPrint('Error loading courses: $e');
       return [];

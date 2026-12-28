@@ -11,6 +11,7 @@ class ContentBlock {
   int order;
   String? title;
   Map<String, dynamic> data; // Datos específicos según tipo
+  Map<String, Map<String, dynamic>> translations;
   MediaAsset? media;
   bool enabled;
 
@@ -20,9 +21,11 @@ class ContentBlock {
     this.order = 0,
     this.title,
     Map<String, dynamic>? data,
+    Map<String, Map<String, dynamic>>? translations,
     this.media,
     this.enabled = true,
-  }) : data = data ?? {};
+  })  : data = data ?? {},
+        translations = translations ?? {};
 
   ContentBlock copyWith({
     String? id,
@@ -30,6 +33,7 @@ class ContentBlock {
     int? order,
     String? title,
     Map<String, dynamic>? data,
+    Map<String, Map<String, dynamic>>? translations,
     MediaAsset? media,
     bool? enabled,
   }) {
@@ -39,8 +43,23 @@ class ContentBlock {
       order: order ?? this.order,
       title: title ?? this.title,
       data: data ?? this.data,
+      translations: translations ?? this.translations,
       media: media ?? this.media,
       enabled: enabled ?? this.enabled,
+    );
+  }
+
+  static Map<String, Map<String, dynamic>> _parseTranslations(
+    dynamic value,
+  ) {
+    if (value is! Map) return {};
+    return value.map(
+      (language, translation) => MapEntry(
+        language.toString(),
+        translation is Map
+            ? Map<String, dynamic>.from(translation)
+            : <String, dynamic>{},
+      ),
     );
   }
 
@@ -51,6 +70,7 @@ class ContentBlock {
       'order': order,
       'title': title,
       'data': data,
+      'translations': translations,
       'media': media?.toJson(),
       'enabled': enabled,
     };
@@ -66,6 +86,7 @@ class ContentBlock {
       order: json['order'] as int? ?? 0,
       title: json['title'] as String?,
       data: (json['data'] as Map<String, dynamic>?) ?? {},
+      translations: _parseTranslations(json['translations']),
       media: json['media'] != null
           ? MediaAsset.fromJson(json['media'] as Map<String, dynamic>)
           : null,

@@ -77,7 +77,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonFormField<SortBy>(
-                      value: _sortBy,
+                      initialValue: _sortBy,
                       decoration: const InputDecoration(
                         labelText: 'Ordenar por',
                         border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
@@ -131,8 +131,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   const FilterChipData(value: 'false', label: 'No'),
                 ], _filterApproved?.toString(), (v) {
                   setState(() {
-                    if (v == 'true') _filterApproved = true;
-                    else if (v == 'false') _filterApproved = false;
+                    if (v == 'true') {
+                      _filterApproved = true;
+                    } else if (v == 'false') _filterApproved = false;
                     else _filterApproved = null;
                   });
                 }),
@@ -164,7 +165,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       Icon(
                         Icons.search_off,
                         size: 64,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -239,7 +240,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.orange.withOpacity(0.2),
+                                color: Colors.orange.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
@@ -363,7 +364,7 @@ class _CefrBadge extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         shape: BoxShape.circle,
         border: Border.all(
           color: isApproved ? color : theme.colorScheme.outlineVariant,

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/auth/state/auth_state.dart';
+import '../../core/auth/models/user_role.dart';
 import '../../core/state/app_state.dart';
 import '../../core/models/direction.dart';
 import '../learn/learn_screen.dart';
 import '../settings/settings_screen.dart';
-import '../courses/admin/admin_screen.dart';
-
+import '../courses/course_list_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -13,6 +14,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    final auth = context.watch<AuthState>();
+    final isAdmin = auth.profile?.hasRole(UserRole.admin) ?? false;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Verbos ES'),
@@ -20,12 +23,16 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: app.irregularOnly ? 'Irregulares: ON' : 'Irregulares: OFF',
             onPressed: () => app.setIrregularOnly(!app.irregularOnly),
-            icon: Icon(app.irregularOnly ? Icons.auto_fix_high : Icons.auto_fix_normal),
+            icon: Icon(
+              app.irregularOnly ? Icons.auto_fix_high : Icons.auto_fix_normal,
+            ),
           ),
           IconButton(
             tooltip: app.studyDirection == Direction.esToEn ? 'ES→EN' : 'EN→ES',
             onPressed: () => app.setDirection(
-              app.studyDirection == Direction.esToEn ? Direction.enToEs : Direction.esToEn,
+              app.studyDirection == Direction.esToEn
+                  ? Direction.enToEs
+                  : Direction.esToEn,
             ),
             icon: const Icon(Icons.sync_alt),
           ),
@@ -39,10 +46,16 @@ class HomeScreen extends StatelessWidget {
               );
             },
           ),
+          IconButton(
+            tooltip: auth.isAuthenticated ? 'Mi cuenta' : 'Iniciar sesión',
+            icon: const Icon(Icons.account_circle),
+            onPressed: () => Navigator.pushNamed(context, '/account'),
+          ),
         ],
       ),
       body: GridView.count(
         crossAxisCount: MediaQuery.of(context).size.width > 900 ? 3 : 2,
+        childAspectRatio: 1.45,
         padding: const EdgeInsets.all(16),
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
@@ -50,11 +63,11 @@ class HomeScreen extends StatelessWidget {
           // --- MÓDULO 1: Cursos ---
           _HomeCard(
             title: 'Cursos',
-            subtitle: 'Crear y editar cursos y unidades',
+            subtitle: 'Ver y realizar cursos publicados',
             icon: Icons.school,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const AdminScreen()),
+              MaterialPageRoute(builder: (_) => const CourseListScreen()),
             ),
             accentColor: Colors.blue,
           ),
@@ -94,14 +107,24 @@ class HomeScreen extends StatelessWidget {
             onTap: () => Navigator.pushNamed(context, '/unlockables'),
             accentColor: Colors.amber,
           ),
-          // --- MÓDULO 6: Administración ---
-          _HomeCard(
-            title: 'Administración',
-            subtitle: 'Biblioteca léxica y contenidos',
-            icon: Icons.admin_panel_settings,
-            onTap: () => Navigator.pushNamed(context, '/admin'),
-            accentColor: Colors.teal,
-          ),
+          if (isAdmin) ...[
+            // --- MÓDULO 6: Administración de cursos ---
+            _HomeCard(
+              title: 'Administración',
+              subtitle: 'Crear, editar y publicar cursos',
+              icon: Icons.admin_panel_settings,
+              onTap: () => Navigator.pushNamed(context, '/admin/courses'),
+              accentColor: Colors.teal,
+            ),
+            // --- MÓDULO 7: Biblioteca léxica ---
+            _HomeCard(
+              title: 'Biblioteca',
+              subtitle: 'Gestionar vocabulario y listas',
+              icon: Icons.library_books,
+              onTap: () => Navigator.pushNamed(context, '/admin'),
+              accentColor: Colors.cyan,
+            ),
+          ],
         ],
       ),
     );
@@ -136,25 +159,25 @@ class _HomeCard extends StatelessWidget {
       child: InkWell(
         onTap: disabled ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               // Indicador lateral de color
               Container(
                 width: 4,
-                height: 42,
+                height: 36,
                 decoration: BoxDecoration(
                   color: disabled ? theme.colorScheme.outlineVariant : color,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Icon(
                 icon,
-                size: 42,
+                size: 36,
                 color: disabled ? theme.colorScheme.onSurfaceVariant : color,
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,15 +185,24 @@ class _HomeCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
                       style: theme.textTheme.titleLarge?.copyWith(
-                        color: disabled ? theme.colorScheme.onSurfaceVariant : null,
+                        color: disabled
+                            ? theme.colorScheme.onSurfaceVariant
+                            : null,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: disabled ? theme.colorScheme.onSurfaceVariant : null,
+                        color: disabled
+                            ? theme.colorScheme.onSurfaceVariant
+                            : null,
                       ),
                     ),
                   ],
@@ -183,7 +215,10 @@ class _HomeCard extends StatelessWidget {
                 ),
               if (disabled)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),

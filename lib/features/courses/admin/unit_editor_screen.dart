@@ -6,16 +6,10 @@ import '../models/unit.dart';
 import '../models/unit_status.dart';
 import '../models/content_block.dart';
 import '../models/content_type.dart';
-import '../models/exercise.dart';
 import '../models/exercise_group.dart';
-import '../models/exercise_type.dart';
-import '../models/exercise_difficulty.dart';
-import '../models/media_asset.dart';
 import '../../../core/state/app_state.dart';
 import 'block_editor.dart';
 import 'exercise_editor.dart';
-import 'exercise_model_select.dart';
-import 'widgets/status_badge.dart';
 import 'widgets/content_tab.dart';
 import 'widgets/exercises_tab.dart';
 
@@ -40,6 +34,7 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
   late String _selectedLevel;
   late String _selectedStatus;
   late String _selectedCourseId;
+  late bool _isFreemium;
   bool _isSaving = false;
 
   @override
@@ -47,10 +42,13 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _nameController = TextEditingController(text: widget.unit?.name ?? '');
-    _descController = TextEditingController(text: widget.unit?.description ?? '');
+    _descController = TextEditingController(
+      text: widget.unit?.description ?? '',
+    );
     _selectedLevel = widget.unit?.level.name ?? 'a1';
     _selectedStatus = widget.unit?.status.name ?? 'draft';
     _selectedCourseId = widget.unit?.courseId ?? (widget.course?.id ?? '');
+    _isFreemium = widget.unit?.isFreemium ?? false;
   }
 
   @override
@@ -106,6 +104,7 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
           courseId: _selectedCourseId,
           level: level,
           status: status,
+          isFreemium: _isFreemium,
         );
         await service.createUnit(unit);
       } else {
@@ -117,6 +116,7 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
           level: level,
           status: status,
           courseId: _selectedCourseId,
+          isFreemium: _isFreemium,
         );
         await service.updateUnit(updated);
       }
@@ -135,10 +135,7 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -219,15 +216,18 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
               final name = controller.text.trim();
               if (name.isEmpty) return;
               final group = ExerciseGroup(
                 id: 'group-${DateTime.now().millisecondsSinceEpoch}',
                 title: name,
               );
-              service.createExerciseGroup(unit.id, group);
+              await service.createExerciseGroup(unit.id, group);
+              if (!ctx.mounted) return;
               Navigator.pop(ctx);
+              if (!context.mounted) return;
+              _showExerciseEditor(context, unit.id, group.id, null);
             },
             child: const Text('Crear'),
           ),
@@ -250,14 +250,23 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
       builder: (ctx) => BlockEditor(
         block: block,
         onSave: (updated) {
-          // En producción, el service tendría un método updateContentBlock
-          Navigator.pop(ctx);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Bloque actualizado')),
+          service.updateContentBlock(
+            unit.id,
+            block.id,
+            updated,
+            isInductive: isInductive,
           );
+          Navigator.pop(ctx);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Bloque actualizado')));
         },
         onDelete: () {
-          service.removeContentBlock(unit.id, block.id, isInductive: isInductive);
+          service.removeContentBlock(
+            unit.id,
+            block.id,
+            isInductive: isInductive,
+          );
           Navigator.pop(ctx);
         },
       ),
@@ -279,14 +288,28 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
         unitId: unitId,
         groupId: groupId,
         exerciseId: exerciseId,
-        onSave: (exercise) {
-          if (exerciseId == null) {
-            service.addExerciseToGroup(unitId, groupId, exercise);
+        onSave: (exercise) async {
+          try {
+            if (exerciseId == null) {
+              await service.addExerciseToGroup(unitId, groupId, exercise);
+            } else {
+              await service.updateExercise(unitId, exerciseId, exercise);
+            }
+            if (!ctx.mounted) return;
+            Navigator.pop(ctx);
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Ejercicio guardado')));
+          } catch (error) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('No se pudo guardar el ejercicio: $error'),
+                backgroundColor: Colors.red,
+              ),
+            );
           }
-          Navigator.pop(ctx);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Ejercicio guardado')),
-          );
         },
         onDelete: () {
           if (exerciseId != null) {
@@ -320,28 +343,143 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                 ),
               )
             else
-              FilledButton(
-                onPressed: _save,
-                child: const Text('Guardar'),
-              ),
+              FilledButton(onPressed: _save, child: const Text('Guardar')),
           ],
-          bottom: TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(icon: Icon(Icons.lightbulb_outline), text: 'Inductiva'),
-              Tab(icon: Icon(Icons.menu_book), text: 'Teoría'),
-              Tab(icon: Icon(Icons.fitness_center), text: 'Ejercicios'),
-            ],
-          ),
+          bottom: isEditing
+              ? TabBar(
+                  controller: _tabController,
+                  tabs: const [
+                    Tab(icon: Icon(Icons.lightbulb_outline), text: 'Inductiva'),
+                    Tab(icon: Icon(Icons.menu_book), text: 'Teoría'),
+                    Tab(icon: Icon(Icons.fitness_center), text: 'Ejercicios'),
+                  ],
+                )
+              : null,
         ),
         body: unit == null
-            ? const Center(child: Text('Unidad no encontrada'))
+            ? ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    'Datos de la unidad',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de la unidad',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _descController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Descripción',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _selectedLevel,
+                          decoration: const InputDecoration(
+                            labelText: 'Nivel CEFR',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
+                            ),
+                          ),
+                          items: CefrLevel.values.map((level) {
+                            return DropdownMenuItem(
+                              value: level.name,
+                              child: Text(level.name.toUpperCase()),
+                            );
+                          }).toList(),
+                          onChanged: (v) => setState(() => _selectedLevel = v!),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _selectedStatus,
+                          decoration: const InputDecoration(
+                            labelText: 'Estado',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
+                            ),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'draft',
+                              child: Text('Borrador'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'published',
+                              child: Text('Publicado'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'archived',
+                              child: Text('Archivado'),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _selectedStatus = v!),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    title: const Text('Contenido freemium'),
+                    subtitle: const Text(
+                      'Disponible sin compra ni suscripción',
+                    ),
+                    value: _isFreemium,
+                    onChanged: (value) =>
+                        setState(() => _isFreemium = value),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue:
+                        _selectedCourseId.isEmpty && service.courses.isNotEmpty
+                        ? service.courses.first.id
+                        : _selectedCourseId,
+                    decoration: const InputDecoration(
+                      labelText: 'Curso',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                    ),
+                    items: service.courses.map((course) {
+                      return DropdownMenuItem(
+                        value: course.id,
+                        child: Text(course.name),
+                      );
+                    }).toList(),
+                    onChanged: (v) =>
+                        setState(() => _selectedCourseId = v ?? ''),
+                  ),
+                ],
+              )
             : Column(
                 children: [
                   // --- Campos generales de la unidad ---
                   Container(
                     padding: const EdgeInsets.all(16),
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -350,7 +488,9 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                           decoration: const InputDecoration(
                             labelText: 'Nombre de la unidad',
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.all(Radius.circular(12)),
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
                             ),
                           ),
                         ),
@@ -361,7 +501,9 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                           decoration: const InputDecoration(
                             labelText: 'Descripción',
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.all(Radius.circular(12)),
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
                             ),
                           ),
                         ),
@@ -370,11 +512,13 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                           children: [
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedLevel,
+                                initialValue: _selectedLevel,
                                 decoration: const InputDecoration(
                                   labelText: 'Nivel CEFR',
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(12),
+                                    ),
                                   ),
                                 ),
                                 items: CefrLevel.values.map((level) {
@@ -383,38 +527,64 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                                     child: Text(level.name.toUpperCase()),
                                   );
                                 }).toList(),
-                                onChanged: (v) => setState(() => _selectedLevel = v!),
+                                onChanged: (v) =>
+                                    setState(() => _selectedLevel = v!),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: DropdownButtonFormField<String>(
-                                value: _selectedStatus,
+                                initialValue: _selectedStatus,
                                 decoration: const InputDecoration(
                                   labelText: 'Estado',
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                                    borderRadius: BorderRadius.all(
+                                      Radius.circular(12),
+                                    ),
                                   ),
                                 ),
                                 items: const [
-                                  DropdownMenuItem(value: 'draft', child: Text('Borrador')),
-                                  DropdownMenuItem(value: 'published', child: Text('Publicado')),
-                                  DropdownMenuItem(value: 'archived', child: Text('Archivado')),
+                                  DropdownMenuItem(
+                                    value: 'draft',
+                                    child: Text('Borrador'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'published',
+                                    child: Text('Publicado'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'archived',
+                                    child: Text('Archivado'),
+                                  ),
                                 ],
-                                onChanged: (v) => setState(() => _selectedStatus = v!),
+                                onChanged: (v) =>
+                                    setState(() => _selectedStatus = v!),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
+                        SwitchListTile(
+                          title: const Text('Contenido freemium'),
+                          subtitle: const Text(
+                            'Disponible sin compra ni suscripción',
+                          ),
+                          value: _isFreemium,
+                          onChanged: (value) =>
+                              setState(() => _isFreemium = value),
+                        ),
                         DropdownButtonFormField<String>(
-                          value: _selectedCourseId.isEmpty && service.courses.isNotEmpty
+                          initialValue:
+                              _selectedCourseId.isEmpty &&
+                                  service.courses.isNotEmpty
                               ? service.courses.first.id
                               : _selectedCourseId,
                           decoration: const InputDecoration(
                             labelText: 'Curso',
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.all(Radius.circular(12)),
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
                             ),
                           ),
                           items: service.courses.map((course) {
@@ -423,7 +593,8 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                               child: Text(course.name),
                             );
                           }).toList(),
-                          onChanged: (v) => setState(() => _selectedCourseId = v ?? ''),
+                          onChanged: (v) =>
+                              setState(() => _selectedCourseId = v ?? ''),
                         ),
                       ],
                     ),
@@ -439,13 +610,22 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                           blocks: unit.inductiveBlocks,
                           isInductive: true,
                           onAdd: () => _showAddBlockDialog(context, true),
-                          onEdit: (block) => _showBlockEditor(context, block, true),
+                          onEdit: (block) =>
+                              _showBlockEditor(context, block, true),
                           onRemove: (id) => service.removeContentBlock(
-                            unit.id, id, isInductive: true,
+                            unit.id,
+                            id,
+                            isInductive: true,
                           ),
                           onReorder: (newBlocks) {
-                            final blockIds = newBlocks.map((b) => b.id).toList();
-                            service.reorderContentBlocks(unit.id, blockIds, isInductive: true);
+                            final blockIds = newBlocks
+                                .map((b) => b.id)
+                                .toList();
+                            service.reorderContentBlocks(
+                              unit.id,
+                              blockIds,
+                              isInductive: true,
+                            );
                           },
                         ),
                         // Tab 2: Teoría
@@ -453,23 +633,49 @@ class _UnitEditorScreenState extends State<UnitEditorScreen>
                           blocks: unit.theoryBlocks,
                           isInductive: false,
                           onAdd: () => _showAddBlockDialog(context, false),
-                          onEdit: (block) => _showBlockEditor(context, block, false),
+                          onEdit: (block) =>
+                              _showBlockEditor(context, block, false),
                           onRemove: (id) => service.removeContentBlock(
-                            unit.id, id, isInductive: false,
+                            unit.id,
+                            id,
+                            isInductive: false,
                           ),
                           onReorder: (newBlocks) {
-                            final blockIds = newBlocks.map((b) => b.id).toList();
-                            service.reorderContentBlocks(unit.id, blockIds, isInductive: false);
+                            final blockIds = newBlocks
+                                .map((b) => b.id)
+                                .toList();
+                            service.reorderContentBlocks(
+                              unit.id,
+                              blockIds,
+                              isInductive: false,
+                            );
                           },
                         ),
                         // Tab 3: Ejercicios
                         ExercisesTab(
                           groups: unit.exerciseGroups,
-                          onAddGroup: () => _showAddExerciseGroupDialog(context),
+                          exercises: unit.exercises,
+                          onAddGroup: () =>
+                              _showAddExerciseGroupDialog(context),
+                          onAddExercise: (groupId) => _showExerciseEditor(
+                            context,
+                            unit.id,
+                            groupId,
+                            null,
+                          ),
                           onEditExercise: (groupId, exerciseId) =>
-                              _showExerciseEditor(context, unit.id, groupId, exerciseId),
+                              _showExerciseEditor(
+                                context,
+                                unit.id,
+                                groupId,
+                                exerciseId,
+                              ),
                           onRemoveExercise: (groupId, exerciseId) =>
-                              service.removeExerciseFromGroup(unit.id, groupId, exerciseId),
+                              service.removeExerciseFromGroup(
+                                unit.id,
+                                groupId,
+                                exerciseId,
+                              ),
                           onRemoveGroup: (groupId) =>
                               service.deleteExerciseGroup(unit.id, groupId),
                         ),

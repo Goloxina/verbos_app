@@ -39,7 +39,7 @@ class FilterChipsWidget extends StatelessWidget {
                   onSelected(chip.value);
                 }
               },
-              selectedColor: color.withOpacity(0.15),
+              selectedColor: color.withValues(alpha: 0.15),
               checkmarkColor: color,
               labelStyle: TextStyle(
                 color: isSelected ? color : null,

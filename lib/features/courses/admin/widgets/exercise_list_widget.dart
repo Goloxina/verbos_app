@@ -40,7 +40,9 @@ class ExerciseListWidget extends StatelessWidget {
               Icon(
                 Icons.fitness_center_outlined,
                 size: 48,
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.5,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -149,7 +151,7 @@ class _ExerciseItem extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  exercise.difficulty.name,
+                  exercise.difficulty.label,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: _difficultyColor(exercise.difficulty),
                   ),

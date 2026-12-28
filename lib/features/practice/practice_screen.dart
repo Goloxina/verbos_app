@@ -193,8 +193,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
         duration: const Duration(milliseconds: 200),
         color: justAnswered
             ? (lastWasCorrect
-            ? Colors.green.withOpacity(0.10)
-            : Colors.red.withOpacity(0.10))
+            ? Colors.green.withValues(alpha: 0.10)
+            : Colors.red.withValues(alpha: 0.10))
             : Colors.transparent,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -266,10 +266,10 @@ class _QuestionView extends StatelessWidget {
 
           if (showCorrection) {
             if (opt == q.correct) {
-              bg = Colors.green.withOpacity(0.25);
+              bg = Colors.green.withValues(alpha: 0.25);
               overlay = const Icon(Icons.check_circle, size: 28, color: Colors.green);
             } else if (selected == opt && opt != q.correct) {
-              bg = Colors.red.withOpacity(0.25);
+              bg = Colors.red.withValues(alpha: 0.25);
               overlay = const Icon(Icons.close, size: 28, color: Colors.red);
             }
           }
@@ -283,7 +283,7 @@ class _QuestionView extends StatelessWidget {
                 duration: const Duration(milliseconds: 150),
                 curve: Curves.easeOut,
                 decoration: BoxDecoration(
-                  color: bg ?? Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.25),
+                  color: bg ?? Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../services/course_service.dart';
 import '../../models/content_block.dart';
 import '../../models/content_type.dart';
 
@@ -37,7 +36,7 @@ class BlockListWidget extends StatelessWidget {
               Icon(
                 Icons.add_circle_outline,
                 size: 48,
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
               const SizedBox(height: 12),
               Text(

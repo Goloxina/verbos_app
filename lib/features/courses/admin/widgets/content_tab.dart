@@ -11,7 +11,7 @@ class ContentTab extends StatelessWidget {
   final ValueChanged<String> onRemove;
   final ValueChanged<List<ContentBlock>> onReorder;
 
-  const ContentTab({
+  const ContentTab({super.key, 
     required this.blocks,
     required this.isInductive,
     required this.onAdd,
@@ -55,7 +55,7 @@ class ContentTab extends StatelessWidget {
                       Icon(
                         isInductive ? Icons.lightbulb_outline : Icons.menu_book,
                         size: 64,
-                        color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(

@@ -194,14 +194,14 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
               borderRadius: BorderRadius.circular(12),
             ),
             filled: true,
-            fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.2),
+            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           ),
         ),
         const SizedBox(height: 16),
 
         // --- TIPO GRAMATICAL ---
         DropdownButtonFormField<PartOfSpeech>(
-          value: _partOfSpeech,
+          initialValue: _partOfSpeech,
           decoration: InputDecoration(
             labelText: 'Tipo gramatical',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -221,7 +221,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
 
         // --- GÉNERO ---
         DropdownButtonFormField<Gender?>(
-          value: _gender,
+          initialValue: _gender,
           decoration: InputDecoration(
             labelText: 'Género',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -244,7 +244,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
 
         // --- NIVEL CEFR ---
         DropdownButtonFormField<CefrLevel>(
-          value: _level,
+          initialValue: _level,
           decoration: InputDecoration(
             labelText: 'Nivel CEFR',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -264,7 +264,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
 
         // --- CATEGORÍA ---
         DropdownButtonFormField<String>(
-          value: widget.categories.isNotEmpty && _categoryId.isEmpty
+          initialValue: widget.categories.isNotEmpty && _categoryId.isEmpty
               ? widget.categories.first.id
               : (_categoryId.isNotEmpty ? _categoryId : null),
           decoration: InputDecoration(
@@ -327,7 +327,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
             hintText: 'Notas internas, observaciones...',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             filled: true,
-            fillColor: theme.colorScheme.surfaceContainerHighest.withOpacity(0.2),
+            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
           ),
         ),
       ],
@@ -350,7 +350,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
                   labelText: i == 0 ? 'Inglés (principal)' : 'Otro idioma',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   filled: true,
-                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.2),
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
                   suffixIcon: i > 0
                       ? IconButton(
                           icon: const Icon(Icons.close, size: 18),
@@ -401,7 +401,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
                   hintText: 'Definición del significado',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   filled: true,
-                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.2),
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
                   suffixIcon: i > 0
                       ? IconButton(
                           icon: const Icon(Icons.close, size: 18),
@@ -452,7 +452,7 @@ class _EntryFormFieldsState extends State<EntryFormFields> {
                   hintText: 'Ejemplo de uso',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   filled: true,
-                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.2),
+                  fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
                   suffixIcon: i > 0
                       ? IconButton(
                           icon: const Icon(Icons.close, size: 18),

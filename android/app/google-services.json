@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "117458900640",
+    "project_id": "verbos-app-e3c0c",
+    "storage_bucket": "verbos-app-e3c0c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:117458900640:android:9d98c7356e7c3ab8fd9bc5",
+        "android_client_info": {
+          "package_name": "com.example.verbos_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhL3kLBWeHShJArakT9uz3hFHjo9HpJ9Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

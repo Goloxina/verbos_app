@@ -52,8 +52,6 @@ class _MediaPickerState extends State<MediaPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     _urlController.text = widget.currentMedia?.url ?? '';
     _altTextController.text = widget.currentMedia?.altText ?? '';
     _titleController.text = widget.currentMedia?.title ?? '';

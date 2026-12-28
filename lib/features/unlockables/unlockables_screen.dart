@@ -284,7 +284,7 @@ class _UnlockableCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: isUnlocked ? color.withOpacity(0.2) : theme.colorScheme.surfaceContainerHighest,
+                color: isUnlocked ? color.withValues(alpha: 0.2) : theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -315,7 +315,7 @@ class _UnlockableCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        '🔒 ${unlockCost} ejercicios para desbloquear',
+                        '🔒 $unlockCost ejercicios para desbloquear',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: canUnlock ? Colors.green : theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,

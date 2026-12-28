@@ -1,4 +1,5 @@
 /// Estado de un curso.
+library;
 
 enum CourseStatus {
   draft,     // Borrador — en edición

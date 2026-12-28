@@ -1,4 +1,5 @@
 /// Estado de una unidad didáctica.
+library;
 
 enum UnitStatus {
   draft,     // Borrador — en edición

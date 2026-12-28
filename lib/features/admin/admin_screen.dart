@@ -68,8 +68,8 @@ class AdminScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: const Icon(Icons.add),
               tooltip: 'Nueva entrada',
+              child: const Icon(Icons.add),
             )
           : admin.currentIndex == 1
               ? FloatingActionButton(
@@ -81,8 +81,8 @@ class AdminScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Icon(Icons.add),
                   tooltip: 'Nueva categoría',
+                  child: const Icon(Icons.add),
                 )
               : FloatingActionButton(
                   onPressed: () {
@@ -93,8 +93,8 @@ class AdminScreen extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Icon(Icons.add),
                   tooltip: 'Nueva lista',
+                  child: const Icon(Icons.add),
                 ),
     );
   }

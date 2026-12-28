@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/state/app_state.dart';
-import '../../core/models/verb.dart';
 import 'flashcards_test_screen.dart';
 
 class LearnScreen extends StatelessWidget {

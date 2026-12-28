@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
-import '../../models/exercise_group.dart';
 import '../../models/exercise.dart';
+import '../../models/exercise_group.dart';
+import '../../models/exercise_type.dart';
 
 /// Tab de ejercicios.
 class ExercisesTab extends StatelessWidget {
   final List<ExerciseGroup> groups;
+  final List<Exercise> exercises;
   final VoidCallback onAddGroup;
+  final ValueChanged<String> onAddExercise;
   final void Function(String groupId, String exerciseId) onEditExercise;
   final void Function(String groupId, String exerciseId) onRemoveExercise;
   final ValueChanged<String> onRemoveGroup;
 
   const ExercisesTab({
+    super.key,
     required this.groups,
+    required this.exercises,
     required this.onAddGroup,
+    required this.onAddExercise,
     required this.onEditExercise,
     required this.onRemoveExercise,
     required this.onRemoveGroup,
@@ -53,7 +59,9 @@ class ExercisesTab extends StatelessWidget {
                       Icon(
                         Icons.fitness_center_outlined,
                         size: 64,
-                        color: theme.colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.5,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -101,28 +109,52 @@ class ExercisesTab extends StatelessWidget {
                             )
                           else
                             ...group.exerciseIds.map((exerciseId) {
-                              // Simplificado: en producción buscaríamos el exercise por ID
+                              final exercise = _findExercise(exerciseId);
                               return ListTile(
-                                leading: const Icon(Icons.fitness_center, size: 20),
-                                title: Text('Ejercicio $exerciseId'),
-                                subtitle: const Text('Tipo: por definir'),
+                                leading: const Icon(
+                                  Icons.fitness_center,
+                                  size: 20,
+                                ),
+                                title: Text(
+                                  exercise?.title ??
+                                      exercise?.instructions ??
+                                      'Ejercicio sin título',
+                                ),
+                                subtitle: Text(
+                                  exercise?.type.label ?? 'Ejercicio pendiente',
+                                ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
                                       icon: const Icon(Icons.edit, size: 18),
-                                      onPressed: () => onEditExercise(group.id, exerciseId),
+                                      onPressed: () =>
+                                          onEditExercise(group.id, exerciseId),
                                       tooltip: 'Editar',
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 18),
-                                      onPressed: () => onRemoveExercise(group.id, exerciseId),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 18,
+                                      ),
+                                      onPressed: () => onRemoveExercise(
+                                        group.id,
+                                        exerciseId,
+                                      ),
                                       tooltip: 'Eliminar',
                                     ),
                                   ],
                                 ),
                               );
                             }),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            child: FilledButton.icon(
+                              onPressed: () => onAddExercise(group.id),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Añadir ejercicio'),
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -139,5 +171,12 @@ class ExercisesTab extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Exercise? _findExercise(String exerciseId) {
+    for (final exercise in exercises) {
+      if (exercise.id == exerciseId) return exercise;
+    }
+    return null;
   }
 }

@@ -173,7 +173,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedLevel,
+              initialValue: _selectedLevel,
               decoration: const InputDecoration(
                 labelText: 'Nivel CEFR',
                 border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
@@ -188,7 +188,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedStatus,
+              initialValue: _selectedStatus,
               decoration: const InputDecoration(
                 labelText: 'Estado',
                 border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
@@ -232,7 +232,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
                       Icon(
                         Icons.note_add_outlined,
                         size: 48,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -312,7 +312,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
                     },
                   ),
                 );
-              }).toList(),
+              }),
 
             const SizedBox(height: 16),
             FilledButton.icon(

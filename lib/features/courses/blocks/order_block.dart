@@ -83,7 +83,7 @@ class _OrderBlockWidgetState extends State<OrderBlockWidget> {
             const SizedBox(height: 16),
             Divider(color: theme.colorScheme.outlineVariant),
             const SizedBox(height: 16),
-            Text(t('order-hint', 'Pista') + ': ' + block.hint!, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
+            Text(t('order-hint', 'Pista') + ': ' + block.hint, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 20),
             Container(
               width: double.infinity,

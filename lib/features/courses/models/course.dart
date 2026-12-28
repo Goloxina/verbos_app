@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'course_status.dart';
-import 'unit_status.dart';
 import '../../../core/state/app_state.dart';
 
 /// Modelo de curso.

@@ -30,7 +30,7 @@ class BlockRenderer extends StatelessWidget {
       TextBlock() => TextBlockWidget(block as TextBlock),
       VideoBlock() => VideoBlockWidget(block as VideoBlock),
       VocabularyBlock() => VocabularyBlockWidget(block as VocabularyBlock),
-      MultipleChoiceBlock() => MultipleChoiceBlockWidget(block: block as MultipleChoiceBlock),
+      MultipleChoiceBlock() => MultipleChoiceBlockWidget(block as MultipleChoiceBlock),
       WriteBlock() => WriteBlockWidget(block: block as WriteBlock),
       MatchBlock() => MatchBlockWidget(block as MatchBlock),
       ListenBlock() => ListenBlockWidget(block as ListenBlock),

@@ -47,7 +47,9 @@ class _BlockEditorState extends State<BlockEditor> {
   void dispose() {
     _titleController.dispose();
     _contentController.dispose();
-    for (final c in _examplesControllers) c.dispose();
+    for (final c in _examplesControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 

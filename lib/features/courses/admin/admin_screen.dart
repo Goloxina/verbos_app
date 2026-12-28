@@ -21,6 +21,19 @@ class AdminScreen extends StatelessWidget {
           title: const Text('Administración de Cursos'),
           actions: [
             IconButton(
+              tooltip: 'Recargar desde Firebase',
+              icon: const Icon(Icons.refresh),
+              onPressed: () async {
+                await service.initialize();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Datos recargados desde Firebase'),
+                  ),
+                );
+              },
+            ),
+            IconButton(
               tooltip: 'Estadísticas',
               icon: const Icon(Icons.bar_chart),
               onPressed: () => _showStats(context, service),
@@ -34,10 +47,7 @@ class AdminScreen extends StatelessWidget {
           ),
         ),
         body: const TabBarView(
-          children: [
-            CourseListScreen(),
-            UnitListScreen(),
-          ],
+          children: [CourseListScreen(), UnitListScreen()],
         ),
       ),
     );
@@ -66,7 +76,10 @@ class AdminScreen extends StatelessWidget {
           children: [
             _StatRow(label: 'Cursos', value: courses.length.toString()),
             _StatRow(label: 'Unidades', value: units.length.toString()),
-            _StatRow(label: 'Bloques de contenido', value: totalBlocks.toString()),
+            _StatRow(
+              label: 'Bloques de contenido',
+              value: totalBlocks.toString(),
+            ),
             _StatRow(label: 'Ejercicios', value: totalExercises.toString()),
           ],
         ),

@@ -156,7 +156,6 @@ class _WideLayout extends StatelessWidget {
               Expanded(
                 child: ListView(
                   children: lesson.blocks.asMap().entries.map((entry) {
-                    final index = entry.key;
                     final block = entry.value;
                     return ListTile(
                       dense: true,

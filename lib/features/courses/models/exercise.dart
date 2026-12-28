@@ -1,7 +1,6 @@
 import 'exercise_type.dart';
 import 'exercise_difficulty.dart';
 import 'media_asset.dart';
-import '../../../core/state/app_state.dart';
 
 /// Modelo de ejercicio interactivo.
 ///
@@ -16,8 +15,9 @@ class Exercise {
   bool enabled;
   ExerciseDifficulty difficulty;
   Map<String, dynamic> data; // Datos específicos según modelo
-  MediaAsset? resource;      // Recurso multimedia opcional
-  String? explanation;       // Explicación de la solución
+  MediaAsset? resource; // Recurso multimedia opcional
+  String? explanation; // Explicación de la solución
+  Map<String, Map<String, dynamic>> translations;
 
   Exercise({
     required this.id,
@@ -30,7 +30,9 @@ class Exercise {
     Map<String, dynamic>? data,
     this.resource,
     this.explanation,
-  }) : data = data ?? {};
+    Map<String, Map<String, dynamic>>? translations,
+  }) : data = data ?? {},
+       translations = translations ?? {};
 
   Exercise copyWith({
     String? id,
@@ -43,6 +45,7 @@ class Exercise {
     Map<String, dynamic>? data,
     MediaAsset? resource,
     String? explanation,
+    Map<String, Map<String, dynamic>>? translations,
   }) {
     return Exercise(
       id: id ?? this.id,
@@ -55,6 +58,7 @@ class Exercise {
       data: data ?? this.data,
       resource: resource ?? this.resource,
       explanation: explanation ?? this.explanation,
+      translations: translations ?? this.translations,
     );
   }
 
@@ -70,6 +74,7 @@ class Exercise {
       'data': data,
       'resource': resource?.toJson(),
       'explanation': explanation,
+      'translations': translations,
     };
   }
 
@@ -93,13 +98,50 @@ class Exercise {
           ? MediaAsset.fromJson(json['resource'] as Map<String, dynamic>)
           : null,
       explanation: json['explanation'] as String?,
+      translations: _parseTranslations(json['translations']),
     );
+  }
+
+  static Map<String, Map<String, dynamic>> _parseTranslations(dynamic value) {
+    if (value is! Map) return {};
+    return value.map(
+      (language, translation) => MapEntry(
+        language.toString(),
+        translation is Map
+            ? Map<String, dynamic>.from(translation)
+            : <String, dynamic>{},
+      ),
+    );
+  }
+
+  Map<String, dynamic> translationFor(String languageCode) {
+    return translations[languageCode] ?? {};
+  }
+
+  String titleFor(String languageCode) {
+    return translationFor(languageCode)['title'] as String? ?? title ?? '';
+  }
+
+  String instructionsFor(String languageCode) {
+    return translationFor(languageCode)['instructions'] as String? ??
+        instructions;
+  }
+
+  String explanationFor(String languageCode) {
+    return translationFor(languageCode)['explanation'] as String? ??
+        explanation ??
+        '';
+  }
+
+  Map<String, dynamic> dataFor(String languageCode) {
+    final translatedData = translationFor(languageCode)['data'];
+    if (translatedData is! Map) return data;
+    return {...data, ...Map<String, dynamic>.from(translatedData)};
   }
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is Exercise && id == other.id;
+      identical(this, other) || other is Exercise && id == other.id;
 
   @override
   int get hashCode => id.hashCode;
